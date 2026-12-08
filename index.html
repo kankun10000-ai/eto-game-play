@@ -132,7 +132,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
    ・旧『ガンバレ！江藤くん』の4話は、この1年の中の行動・行事・イベントとして入っている(下の「旧『ガンバレ！江藤くん』の物語」)
    ・人物は切り取らない元の構図で、黒枠つきのカードに出す
    ===================================================================== */
-const VERSION='1.11';
+const VERSION='1.12';
 const $=id=>document.getElementById(id);
 const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -1361,7 +1361,7 @@ const MATES=[
       {q:'葉緑体にふくまれる、光を吸収する緑色の色素は!?',a:'クロロフィル',w:['ヘモグロビン','アントシアン','メラニン'],ex:'クロロフィルが光エネルギーを吸収します。葉が緑色に見えるのはこの色素のため。'}]}
 ];
 const TEACHER={id:'t1',name:'ハヤカワ先生',kind:'板書が速すぎる先生',x:4,y:1,
-  img:'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><rect width="200" height="300" fill="#2f5d50"/><text x="100" y="175" text-anchor="middle" font-size="120">👨‍🏫</text><rect x="128" y="8" width="64" height="30" rx="8" fill="#0d1b2a"/><text x="160" y="30" text-anchor="middle" font-size="18" font-weight="900" fill="#ffe14d">仮</text></svg>'),
+  img:'chars/hayakawa.jpg',
   pre:[['foe','はい注目。板書は3秒で消します。小テストを始めますよ。'],['eto','先生、友達が9人できたんで、助けてもらっていいっすか。','06'],['foe','…よろしい。ただし、友達に聞けるのは1人1回までです。']],
   win:[['foe','合格。…入学初日に友達9人ですか。たいしたものです。'],['eto','先生も友達になります?','02'],['foe','…考えておきます。']],
   qs:[{q:'真核細胞と原核細胞の「どちらにもある」ものは?',a:'細胞膜',w:['核膜','ミトコンドリア','葉緑体'],ex:'細胞膜・DNA・細胞質基質は、すべての細胞に共通です。'},
@@ -1370,7 +1370,7 @@ const TEACHER={id:'t1',name:'ハヤカワ先生',kind:'板書が速すぎる先�
       {q:'動物細胞には、ふつう見られないものは?',a:'葉緑体',w:['ミトコンドリア','核','細胞膜'],ex:'葉緑体・細胞壁・発達した液胞は植物細胞の特徴です。'},
       {q:'大きい順に正しく並んでいるものは?',a:'ヒトの赤血球 > 大腸菌 > ウイルス',w:['大腸菌 > ヒトの赤血球 > ウイルス','ウイルス > 大腸菌 > ヒトの赤血球','ヒトの赤血球 > ウイルス > 大腸菌'],ex:'ヒトの赤血球は約7〜8μm、大腸菌は約2〜3μm、ウイルスは約0.1μm以下(電子顕微鏡でないと見えない)。'},
       {q:'植物細胞と動物細胞の「両方にある」ものの組み合わせは?',a:'核・ミトコンドリア・細胞膜',w:['核・葉緑体・細胞壁','細胞壁・液胞・葉緑体','葉緑体・ミトコンドリア・細胞壁'],ex:'核・ミトコンドリア・細胞膜は真核細胞に共通。葉緑体と細胞壁は植物細胞の特徴です。'}]};
-WHOIMG.hayakawa=TEACHER.img; // 講義(ver1.8〜)では WHO の 'hayakawa' として話す。絵は仮
+WHOIMG.hayakawa=TEACHER.img; // 講義(ver1.8〜)では WHO の 'hayakawa' として話す。絵は 1.12〜
 const LINE3=[
  {z:'Z11',name:'テツヤ',kind:'徹夜明けの看護学生',topic:'消化管の順路',
   pre:[['eto','すんません、先にパン買わせてもらえないっすか。','01'],['foe','…徹夜明けで、頭が回らない…。食べ物がどこを通るか言えたら…ゆずる…。']],
