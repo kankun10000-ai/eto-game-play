@@ -132,7 +132,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
    ・旧『ガンバレ！江藤くん』の4話は、この1年の中の行動・行事・イベントとして入っている(下の「旧『ガンバレ！江藤くん』の物語」)
    ・人物は切り取らない元の構図で、黒枠つきのカードに出す
    ===================================================================== */
-const VERSION='1.13';
+const VERSION='1.14';
 const $=id=>document.getElementById(id);
 const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -170,8 +170,11 @@ function newGame(k){ return {her:k,t:0,st:{body:0,med:0,skill:0,care:0,hp:0,otok
  miss:[],cool:{},once:{},step:0,res:[],pk:{},seen:{},nori:0,slot:null,v:11}; } // ver1.11:res=場面ごとの結果 pk=ランダムの枠で出た話 seen=出た話 slot=ランダムの枠の種類 nori=ノリ印 // ver1.9〜:step=このターンで済んだ場面の数(朝の場面→本番)
 let ENDS={}, ALBUM={};
 try{ ENDS=JSON.parse(localStorage.getItem('tk_ends2')||'{}'); ALBUM=JSON.parse(localStorage.getItem('tk_album')||'{}'); }catch(e){}
-function saveG(){ try{ localStorage.setItem('tk_save2',JSON.stringify(G)); }catch(e){} }
-function loadG(){ try{ return JSON.parse(localStorage.getItem('tk_save2')||'null'); }catch(e){ return null; } }
+/* セーブは3つの枠(ver1.14〜、作り手の指定)。セーブ1は前からの 'tk_save2'。遊んでいる枠 SLOT に自動でセーブする */
+let SLOT=1; const SLOTS=[1,2,3], SKEY=n=>n===1?'tk_save2':'tk_save2_'+n;
+function saveG(){ try{ G.sav=Date.now(); localStorage.setItem(SKEY(SLOT),JSON.stringify(G)); }catch(e){} }
+function loadG(n){ try{ return JSON.parse(localStorage.getItem(SKEY(n||SLOT))||'null'); }catch(e){ return null; } }
+function dropG(n){ try{ localStorage.removeItem(SKEY(n||SLOT)); }catch(e){} }
 function album(id){ if(!ALBUM[id]){ ALBUM[id]=1; try{ localStorage.setItem('tk_album',JSON.stringify(ALBUM)); }catch(e){} } }
 const H=()=>G.h[G.her], HN=()=>HER[G.her].short;
 
@@ -581,10 +584,11 @@ function title(){
  state='title'; bgm('title'); home(false); $('title').style.display='flex'; $('msg').style.display='none'; $('note').style.display='none'; pic(null); $('snd').textContent=AU.on?'🔊':'🔇';
  document.title=`ときめき江藤くん ver${VERSION}`;
  $('title').innerHTML=`<h1><em>ときめき</em><br>江藤くん</h1><p>看護学校の1年間 ver${VERSION}<br><small>ガンバレ！江藤くん 最強ナース烈伝</small></p><div class="duo"><img src="${cutSrc(himg('saki',2))}" alt=""><img src="${cutSrc(himg('yui',2))}" alt=""></div><div class="credit">音楽:オリジナル(ゲームの中で合成)</div>`;
- const sv=loadG();
+ const any=SLOTS.some(n=>loadG(n));
  label('ときめき江藤くん',`エンド ${Object.keys(ENDS).length}/${ENDINGS.length} ・ 思い出 ${Object.keys(ALBUM).length}`);
  const list=[{t:'▶ はじめから(ヒロインをえらぶ)',cls:'pink',wide:true,f:selectHer}];
- if(sv) list.push({t:`▶ つづきから(${HER[sv.her].short}・${when(sv.t)})`,cls:'main',wide:true,f:()=>{ G=loadG(); $('title').style.display='none'; turn(); }});
+ if(any) list.push({t:'▶ つづきから(セーブをえらぶ)',cls:'main',wide:true,f:()=>slotPick('load')});
+ list[0].f=()=>slotPick('new');
  list.push({t:'🎞 エンディング一覧',f:openEnds},{t:'📒 名鑑・図鑑',f:()=>openRec('help',title)},{t:'🎵 曲を聞く',wide:true,f:soundTest});
  buttons(list,2);
 }
@@ -592,12 +596,21 @@ function title(){
 const SONG_NAME={title:'タイトル',school:'毎日の学校',heart:'ヒロインと話す',romance:'デート・告白',event:'行事・イベント',comic:'おもしろ場面',sports:'体育',battle:'通学路の勝負',boss:'ボス',test:'試験',ride:'バイク通学',emergency:'事故・救命',ending:'エンディング',sad:'しょんぼり'};
 function soundTest(){ state='note'; auInit(); label('🎵 曲を聞く',AU.on?'':'🔇 右上で音をオンに');
  buttons(Object.keys(SONGS).map(k=>({t:(AU.name===k?'▶ ':'')+SONG_NAME[k],cls:AU.name===k?'pink':'',f:()=>{ bgm(k); soundTest(); }})).concat([{t:'もどる',cls:'main',wide:true,f:()=>{ bgm('title'); title(); }}]),2); }
+/* セーブの枠をえらぶ。mode='new' はじめから(使っている枠は上書きの確認)/'load' つづきから */
+function slotInfo(n){ const sv=loadG(n); if(!sv||!HER[sv.her]) return null; let d=''; try{ if(sv.sav){ const x=new Date(sv.sav); d=`  ${x.getMonth()+1}/${x.getDate()} ${x.getHours()}:${String(x.getMinutes()).padStart(2,'0')}`; } }catch(e){}
+ const h=sv.h&&sv.h[sv.her]; return `${HER[sv.her].short}・${when(sv.t)}`+(h?`・💗${h.love|0}`:'')+d; }
+function slotPick(mode){ $('title').style.display='flex'; $('title').innerHTML=`<h1 style="font-size:22px">${mode==='new'?'どの枠に記録する?':'どこから遊ぶ?'}</h1>`;
+ label(mode==='new'?'📁 はじめから:セーブの枠をえらぶ':'📁 つづきから:セーブをえらぶ','遊んでいるあいだ、えらんだ枠に自動でセーブする');
+ buttons(SLOTS.map(n=>{ const inf=slotInfo(n); return {t:`セーブ${n}\n${inf||'(空き)'}`,cls:inf?'':'',wide:true,dis:mode==='load'&&!inf,
+   f:()=>{ if(mode==='load'){ SLOT=n; G=loadG(n); $('title').style.display='none'; turn(); } else if(inf) slotOver(n,inf); else { SLOT=n; selectHer(); } }}; }).concat([{t:'もどる',cls:'main',wide:true,f:title}])); }
+function slotOver(n,inf){ label(`セーブ${n} を上書きする?`,'上書きすると、前の記録は消える');
+ buttons([{t:`セーブ${n}\n${inf}`,wide:true,dis:true,f:()=>{}},{t:'🗑 上書きして はじめから',cls:'pink',f:()=>{ SLOT=n; selectHer(); }},{t:'もどる',f:()=>slotPick('new')}],2); }
 function selectHer(){
  $('title').innerHTML=`<h1 style="font-size:22px">だれと1年を過ごす?</h1><div class="sel">${['saki','yui'].map(k=>`<div><img src="${cutSrc(himg(k,1))}" alt=""><b>${HER[k].name}</b><span>${HER[k].prof}<br>テーマ「${HER[k].theme}」</span></div>`).join('')}</div>`;
  label('ヒロインをえらぶ','あとから変えられない');
- buttons([{t:'💗 サキと過ごす',cls:'pink',f:()=>start('saki')},{t:'💗 ユイと過ごす',cls:'pink',f:()=>start('yui')},{t:'もどる',wide:true,f:title}],2);
+ buttons([{t:'💗 サキと過ごす',cls:'pink',f:()=>start('saki')},{t:'💗 ユイと過ごす',cls:'pink',f:()=>start('yui')},{t:'もどる',wide:true,f:()=>slotPick('new')}],2);
 }
-function start(k){ G=newGame(k); try{ localStorage.removeItem('tk_save2'); }catch(e){} $('title').style.display='none'; saveG(); opening(); }
+function start(k){ G=newGame(k); dropG(); $('title').style.display='none'; saveG(); opening(); }
 
 /* ---------- 入学式 ---------- */
 function opening(){
@@ -2300,7 +2313,7 @@ const END_TEXT={
  karui:[['karui','江藤っち!修了式のあとはラーメンだろ!今日はオレのおごり!…半分だけ!'],['eto','半分って何すか。…でも、カルイがいたから楽しかったっす。','02'],['karui','2年生も、よろしくな、親友!']],
  gai:[['gai','カタカタ…江藤よ。1年間、よくワシの問題に答えてくれたのう。'],['gai','おぬしこそ、ワシの骨…いや、ワシの心の友じゃ!'],['eto','ガイコツ先輩…!オレ、骨の名前、ぜんぶ覚えたっす!','20'],['sys','こうして、江藤くんとガイコツ先輩の奇妙な友情は、伝説になった。']]
 };
-function ending(id){ const e=ENDINGS.find(x=>x.id===id); ENDS[id]=1; try{ localStorage.setItem('tk_ends2',JSON.stringify(ENDS)); localStorage.removeItem('tk_save2'); }catch(e2){} state='ending'; album('end_'+id);
+function ending(id){ const e=ENDINGS.find(x=>x.id===id); ENDS[id]=1; try{ localStorage.setItem('tk_ends2',JSON.stringify(ENDS)); }catch(e2){} dropG(); state='ending'; album('end_'+id);
  bg(id.endsWith('_best')||id.endsWith('_lover')?'pink':'hall'); bgm(id==='ryunen'?'sad':'ending');
  talk(END_TEXT[id],()=>{ sfx('love'); pic(null); say('sys',`🎬 ${e.name}\n\n見たエンディング ${Object.keys(ENDS).length} / ${ENDINGS.length}\n思い出アルバム ${Object.keys(ALBUM).length}枚`); label('🎬 エンディング');
   buttons([{t:'タイトルへもどる',cls:'main',f:title},{t:'🎞 エンディング一覧',f:openEnds}],1); });
