@@ -132,7 +132,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
    ・旧『ガンバレ！江藤くん』の4話は、この1年の中の行動・行事・イベントとして入っている(下の「旧『ガンバレ！江藤くん』の物語」)
    ・人物は切り取らない元の構図で、黒枠つきのカードに出す
    ===================================================================== */
-const VERSION='1.10';
+const VERSION='1.11';
 const $=id=>document.getElementById(id);
 const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -144,7 +144,7 @@ const HER={
  yui:{name:'春日ユイ',short:'ユイ',fy:'31%',need:'care',needName:'思いやり',theme:'遅すぎる夢なんてない',prof:'元保育士の社会人入学。小児看護師をめざす、おだやかなお姉さん(26歳)'}
 };
 const himg=(k,e)=>`heroines/${k}_${e||1}.jpg`; // 1ふつう 2笑顔 3照れ 4心配
-const WHO={eto:'江藤くん',saki:'サキ',yui:'ユイ',karui:'カルイ',gai:'ガイコツ先輩',anki:'アンキ',kibishi:'キビシ主任',donaru:'ドナル先生',yae:'ヤエさん',kizawa:'キザワ',mizuki:'ミズキ',honehara:'ホネハラ教授',miyabi:'ミヤビ先生',kouatsu:'コウアツ',hayakawa:'ハヤカワ先生',yakin:'ヤキン先輩',sys:null};
+const WHO={eto:'江藤くん',saki:'サキ',yui:'ユイ',karui:'カルイ',gai:'ガイコツ先輩',anki:'アンキ',kibishi:'キビシ主任',donaru:'ドナル先生',yae:'ヤエさん',kizawa:'キザワ',mizuki:'ミズキ',honehara:'ホネハラ教授',miyabi:'ミヤビ先生',kouatsu:'コウアツ',hayakawa:'ハヤカワ先生',yakin:'ヤキン先輩',nori:'ノリさん',sys:null};
 const WHOIMG={yakin:'zako/Z30.jpg',karui:'chars/karui.jpg',gai:'chars/gai.jpg',anki:'chars/anki.jpg',kibishi:'chars/kibishi.jpg',donaru:'chars/donaru.jpg',yae:'chars/yae.jpg',kizawa:'chars/kizawa.jpg',mizuki:'chars/mizuki.jpg',honehara:'chars/honehara.jpg',miyabi:'zako/Z25.jpg',kouatsu:'zako/Z26.jpg'};
 const ST_NAME={body:'からだの知識',med:'病気とくすり',skill:'看護技術',care:'思いやり',hp:'体力',otoko:'男気'};
 /* 講義(ver1.8〜):lessons/*.js が LECT[単元] に入れる。講義のある単元は、単元テストに合格するまで、その単元にまつわる物語やイベントが進まない */
@@ -167,7 +167,7 @@ function unitNow(t){ return UNIT_ORDER[mIdx(t)]; }
 let G=null, state='title';
 function newGame(k){ return {her:k,t:0,st:{body:0,med:0,skill:0,care:0,hp:0,otoko:0},lec:{},stress:0,money:3000,friend:0,gai:0,
  h:{saki:{love:0,trust:0,ch:0,last:-9},yui:{love:0,trust:0,ch:0,last:-9}},lover:false,declined:false,exam1:null,exam2:null,
- miss:[],cool:{},once:{},step:0}; } // ver1.9〜:step=このターンで済んだ場面の数(朝の場面→本番)
+ miss:[],cool:{},once:{},step:0,res:[],pk:{},seen:{},nori:0,slot:null,v:11}; } // ver1.11:res=場面ごとの結果 pk=ランダムの枠で出た話 seen=出た話 slot=ランダムの枠の種類 nori=ノリ印 // ver1.9〜:step=このターンで済んだ場面の数(朝の場面→本番)
 let ENDS={}, ALBUM={};
 try{ ENDS=JSON.parse(localStorage.getItem('tk_ends2')||'{}'); ALBUM=JSON.parse(localStorage.getItem('tk_album')||'{}'); }catch(e){}
 function saveG(){ try{ localStorage.setItem('tk_save2',JSON.stringify(G)); }catch(e){} }
@@ -543,7 +543,7 @@ function chat3(k,opts,cb){ label(`${HER[k].short}と話す`); CHAT3=opts;
 function addSt(k,v){ const eff=v; G.st[k]=clamp(G.st[k]+eff,0,99); if(eff>0) popTxt(`${ST_NAME[k]} +${eff}`); hud(); return eff; }
 /* ver1.5:好意は上がるほど上がりにくい(💗0で そのまま、💗45で半分、💗70で1/5ほど) */
 let RWMUL=1; // ご褒美の会話・デートは回数が多いので💗を控えめに(ver1.10)
-function addLove(k,v,tr){ const h=G.h[k]; if(v>0) v=Math.max(1,Math.round(v*RWMUL*Math.max(0.1,1-h.love/90))); h.love=clamp(h.love+v,0,100); if(tr) h.trust=clamp(h.trust+tr,0,100); if(v>0||tr>0){ sfx('love'); popTxt(`💗 ${v>=0?'+':''}${v}${tr?`  🤝 +${tr}`:''}`); } else if(v<0) popTxt(`💔 ${v}`); hud(); }
+function addLove(k,v,tr){ const h=G.h[k]; if(v>0){ const x=v*Math.max(0.1,1-h.love/90); v=RWMUL<1?(x*RWMUL>=1?Math.round(x*RWMUL):(Math.random()<x*RWMUL?1:0)):Math.max(1,Math.round(x)); } /* ご褒美の時は1未満を確率で */ h.love=clamp(h.love+v,0,100); if(tr) h.trust=clamp(h.trust+tr,0,100); if(v>0||tr>0){ sfx('love'); popTxt(`💗 ${v>=0?'+':''}${v}${tr?`  🤝 +${tr}`:''}`); } else if(v<0) popTxt(`💔 ${v}`); hud(); }
 function addStress(v){} // ver1.9でストレスは廃止(休む・バイト・部活をなくしたため)。古いイベントから呼ばれても何もしない
 /* 講義の単元イベント(ver1.8〜):男気 o と信頼 tr が上がり、その合計の6割だけ💗が上がる */
 function heroUp(o,tr){ if(o) addSt('otoko',o); addLove(G.her,Math.round((o+tr)*0.6),tr); }
@@ -611,9 +611,13 @@ function opening(){
   ['sys',`こうして、江藤くんの看護学生生活が始まった。\n1年は96回。講義で学んだことが、実習や${HN()}との物語で試される。場面の中の選択と答えで、知識と${HN()}との関係を育てよう。`]],()=>{ addLove(k,3); turn(); });
 }
 
-/* ---------- ターンの流れ(ver1.9〜:時間割 CAL のとおりに進む。作り手の指定で、行動をえらぶメニューは廃止) ----------
-   turn() → ホーム画面 hub()(今日の予定)→「▶」で runTurn():朝の場面(am)があれば先に、つぎに本番の場面 → finishAct() → endTurn()
-   場面の関数は、終わったら finishAct()(行事は fixEnd() も同じ)を呼ぶ。STEP_DONE が次の場面へ進める */
+/* ---------- ターンの流れ(ver1.11〜:毎ターンのノルマ。作り手の指定) ----------
+   1ターン = 学習枠1つ(講義・演習・テストなど)+ イベント3つ。時間割 CAL[t] = {L:学習枠, E:[イベント]}。
+   turn() → ホーム画面 hub()(今日のノルマ4つ)→「▶」で runTurn():L → E[0] → E[1] → E[2] の順に場面を進める。
+   場面の関数は、終わったら finishAct()(行事は fixEnd() も同じ)を呼ぶ。STEP_DONE が、ノルマ表(normaBoard)をはさんで次の場面へ進める。
+   E の 'r' はランダムの枠。どの種類(①〜⑥)が入るかは、ゲームの始めに月ごとのノルマ表 QUOTA から決める(G.slot)。
+   その種類の中のどの話が出るかは、その場面が始まるときに決める(G.pk。一度見た話は、ほかを全部見るまで出ない)。
+   G.step=このターンで済んだ場面の数、G.res=場面ごとの結果('o'=ノーミス 'x'=まちがいあり)。途中でやめても続きから */
 const CAL=window.CAL||[];
 let STEP_DONE=null;
 function turn(){
@@ -621,43 +625,111 @@ function turn(){
  hub();
 }
 const EV_NAME={karui_gokon:'カルイのさそい',anki_battle:'アンキとのテスト勝負',gai_quiz:'ガイコツ先輩の問題',kizawa_rival:'キザワのライバル宣言',kibishi_test:'キビシ主任の抜き打ちテスト',
- mizuki_help:'ミズキの相談',kouatsu_bp:'コウアツの血圧',donaru_run:'ドナル先生の持久走',yae_soudan:'ヤエさんの差し入れ',honehara_report:'ホネハラ教授のレポート',rain_umbrella:'雨の帰り道',miyabi_quiz:'ミヤビ先生の問題'};
+ mizuki_help:'ミズキの相談',kouatsu_bp:'コウアツの血圧',donaru_run:'ドナル先生の持久走',yae_soudan:'ヤエさんの差し入れ',honehara_report:'ホネハラ教授のレポート',rain_umbrella:'雨の帰り道',miyabi_quiz:'ミヤビ先生の問題',mate:'クラスメイトと話す'};
 function calName(e){ if(!e) return ''; const k=e.k, un=e.u?UNIT_NAME[e.u]+(e.d===2?'(まとめ)':''):'';
  const nm=e.nm?' '+e.nm:'';
  if(k==='lec') return `📚 講義「${un}」第${e.s+1}節`;
+ if(k==='drill') return `✏ 演習「${un}」`;
  if(k==='test') return `📝 単元テスト「${un}」`;
+ if(k==='prev') return '📖 前の単元の復習';
+ if(k==='furi') return `📖 ふり返り「${un}」`;
+ if(k==='summer') return '📖 夏期補習';
+ if(k==='matome') return '📖 総まとめ';
  if(k==='uev') return `⭐ ${un}の実習・出来事`;
  if(k==='fix') return (/試験/.test(e.n)?'🔔 ':CHANCES.some(c=>c.name.startsWith(e.n))||e.n==='修了式'?'💌 ':'🎌 ')+e.n;
  if(k==='ch') return `💗 ${HN()}の物語 第${e.n}章`;
  if(k==='hday') return `💗 ${HN()}の日${nm}`;
- if(e.nm) return (k==='vol'?'🏥 ':k==='skill'?'💉 ':k==='review'?'📖 ':'👥 ')+e.nm;
- if(k==='vol'){ const p=PATIENTS.find(x=>x.id===e.p); return `🏥 病院ボランティア(${p?p.name:''})`; }
- if(k==='skill') return '💉 実技練習';
+ if(k==='nori') return `👵 ノリさんの物語 ${['','はじめまして','ノリさんの昔話','ノリさんのいない日','最終回'][e.n]||''}`;
+ if(k==='road') return e.boss?'🛵 校門のDNA先生':'🛵 通学路の勝負';
+ if(e.nm) return (k==='review'?'📖 ':'👥 ')+e.nm;
  if(k==='mate') return '👥 クラスメイトと話す';
  if(k==='mtest') return '📝 ハヤカワ先生の小テスト';
  if(k==='ev') return '👥 '+(EV_NAME[e.id]||e.id);
  if(k==='review') return e.n===1?'📖 総復習(まちがいノート)':'📖 総復習(模擬試験)';
  return k; }
+/* ターン t の場面 i(0=学習枠、1〜3=イベント)の名前 */
+function slotName(t,i){ const c=CAL[t]; if(!c) return ''; if(i===0) return calName(c.L); const e=c.E[i-1]; if(e!=='r') return calName(e);
+ const cat=(G.slot&&G.slot[t]&&G.slot[t][i-1])||'sub', id=G.pk&&G.pk[t+'_'+(i-1)];
+ return `${CATS[cat].e} ${CATS[cat].n}`+(id?`:${rndName(cat,id)}`:' ❓'); }
+function stepCount(t){ const c=CAL[t]; return c?1+c.E.length:1; }
+function normaText(t,done){ const n=stepCount(t); let s=''; for(let i=0;i<n;i++) s+=`\n${i<done?(G.res&&G.res[i]==='x'?'❌':'✅'):i===done?'▶':'⬜'} ${slotName(t,i)}`; return s; }
 function hub(){
- state='menu'; const e=CAL[G.t]; bg(mIdx(G.t)>=8&&mIdx(G.t)<=10?'winter':'school'); bgm('school'); pic(etoCard(1)); home(true); hud();
- const u=unitNow(G.t), am=e&&e.am&&!(G.step>0)?(e.am==='mate'?'\n(朝:クラスメイトが話しかけてくる)':e.am==='boss'?'\n(朝:校門で、だれかが待ちかまえている…)':'\n(朝:🛵 バイクで通学)'):'';
- const rw=rewardable(e)?`\n🎁 ノーミスでクリアすると、${HN()}とのご褒美(デートまで あと${4-(G.rw||0)%4}回)`:'';
- say('sys',`${when(G.t)}\n今日の予定:${calName(e)}${am}${rw}`);
+ state='menu'; bg(mIdx(G.t)>=8&&mIdx(G.t)<=10?'winter':'school'); bgm('school'); pic(etoCard(1)); home(true); hud();
+ const u=unitNow(G.t), d=G.step||0, n=stepCount(G.t);
+ say('sys',`今日のノルマ(${d}/${n})${normaText(G.t,d)}\n🎁 ぜんぶノーミスでご褒美(デートまで あと${4-(G.rw||0)%4}回)`);
  label(`今月の授業:${u?UNIT_NAME[u]:'これまでのまとめ'}`,`のこり ${TURNS-G.t}`);
- buttons([{t:'▶ はじめる',cls:'pink',wide:true,f:runTurn},{t:'📱 カルイに聞く',f:askKarui},{t:'📒 記録\n名鑑・図鑑・友達',f:()=>openRec('mate',hub)}],2,'menu');
+ buttons([{t:d?'▶ つづきから':'▶ はじめる',cls:'pink',wide:true,f:runTurn},{t:'📱 カルイに聞く',f:askKarui},{t:'📒 記録\n名鑑・図鑑・友達',f:()=>openRec('mate',hub)}],2,'menu');
 }
-function runTurn(){ const e=CAL[G.t]||{k:'skill'}, steps=(e.am?[()=>amStep(e)]:[]).concat([()=>mainStep(e)]);
- const go=()=>{ if((G.step||0)>=steps.length){ G.step=0; return rewardCheck(e); } const f=steps[G.step||0]; STEP_DONE=()=>{ G.step=(G.step||0)+1; saveG(); go(); }; f(); };
+function runTurn(){ const t=G.t, c=CAL[t]||{L:{k:'matome'},E:[]}, steps=[()=>mainStep(c.L)].concat(c.E.map((e,i)=>()=>evStep(t,i,e)));
+ if(!G.res) G.res=[];
+ const go=()=>{ const i=G.step||0; if(i>=steps.length){ G.step=0; return rewardCheck(c.L); }
+   G.m0=G.tmiss||0; saveG();
+   STEP_DONE=()=>{ G.res[i]=(G.tmiss||0)>(G.m0||0)?'x':'o'; G.step=i+1; saveG(); normaBoard(t,go); };
+   steps[i](); };
  go(); }
+/* 場面と場面のあいだ:ノルマ表(✅❌)を見せる */
+function normaBoard(t,go){ state='talk'; home(true); pic(etoCard(G.res[G.step-1]==='x'?4:2)); clearPane(); const d=G.step, n=stepCount(t), all=d>=n;
+ const ok=G.res.slice(0,d).filter(x=>x==='o').length;
+ say('sys',`今日のノルマ(${d}/${n})${normaText(t,d)}`+(all?(ok===n?'\n\n🎉 ノルマ全部、ノーミスでクリア!':'\n\n今日はミスがあった。ご褒美は、また次のターン!'):''));
+ label('📋 今日のノルマ',`ノーミス ${ok}/${d}`); nextBtn(go); }
+/* ---------- ランダムの枠(ver1.11〜):①ボランティア ②病院実習 ③学校の出来事 ④サブキャラ ⑤男気 ⑥ノリさん ---------- */
+const CATS={vol:{e:'🏥',n:'ボランティア'},prac:{e:'💉',n:'病院実習'},school:{e:'🏫',n:'学校の出来事'},sub:{e:'👥',n:'サブキャラ'},otoko:{e:'💪',n:'男気'},nori:{e:'👵',n:'ノリさん'}};
+/* 月ごとのノルマ表(ランダムの枠の、種類ごとの割合)。月の枠の数に合わせて、この割合で配る */
+const QUOTA_BASE={vol:3,prac:3,school:2,sub:4,otoko:4,nori:2};
+const QUOTA={0:{vol:2,prac:3,school:3,sub:5,otoko:5,nori:0},1:{vol:3,prac:3,school:2,sub:4,otoko:4,nori:1},4:{vol:3,prac:4,school:1,sub:4,otoko:4,nori:2}};
+const NORI_FROM=10; // ノリさんの見極めは、ノリさんが登場したあと(5月 第1週後半のつぎ)から
+function quotaList(m,n){ const q=QUOTA[m]||QUOTA_BASE, ks=Object.keys(q).filter(k=>q[k]>0), sum=ks.reduce((a,k)=>a+q[k],0);
+ const cnt={}; let used=0; ks.forEach(k=>{ cnt[k]=Math.floor(n*q[k]/sum); used+=cnt[k]; });
+ ks.slice().sort((a,b)=>(n*q[b]/sum-cnt[b])-(n*q[a]/sum-cnt[a])).slice(0,n-used).forEach(k=>cnt[k]++);
+ return ks.flatMap(k=>Array(cnt[k]).fill(k)); }
+function assignSlots(){ const slot={};
+ for(let m=0;m<12;m++){ const pos=[]; for(let t=m*8;t<m*8+8;t++){ slot[t]=(CAL[t]?CAL[t].E:[]).map(()=>null); (CAL[t]?CAL[t].E:[]).forEach((e,i)=>{ if(e==='r') pos.push([t,i]); }); }
+   const base=quotaList(m,pos.length); let best=null, bad=1e9;
+   for(let tr=0;tr<60&&bad>0;tr++){ const L=shuffle(base); let b=0; const seen={};
+     pos.forEach(([t,i],j)=>{ const c=L[j]; if(c==='nori'&&t<NORI_FROM) b+=5; if(seen[t+c]) b++; seen[t+c]=1; });
+     if(b<bad){ bad=b; best=L; } }
+   pos.forEach(([t,i],j)=>{ let c=best[j]; if(c==='nori'&&t<NORI_FROM) c='sub'; slot[t][i]=c; }); }
+ return slot; }
+/* 種類ごとの話の一覧(id)。vol は患者さんの続きなので一覧はない */
+function rndPool(cat){
+ if(cat==='prac') return ['tools','vital','cpr','kibishi'].concat(PROCS.map(p=>'seq:'+p.id),PICKS.map(p=>'pick:'+p.id));
+ if(cat==='school') return ['sq','libq','gai_quiz','p_fura','p_sabo'].concat(SCHOOL_EP.map(x=>x.id));
+ if(cat==='sub'){ gx(); const ids=['karui_gokon','anki_battle','yae_soudan','kizawa_rival','mizuki_help','miyabi_quiz','kouatsu_bp','honehara_report','donaru_run','rain_umbrella'].filter(id=>{ const ev=OEV.find(x=>x.id===id); try{ return ev&&ev.ok(); }catch(e){ return false; } });
+   return (G.mt.f.length<MATES.length?['mate','mate']:[]).concat(ids); }
+ if(cat==='otoko') return ['road','road','road'].concat(OTOKO.map(x=>x.id));
+ if(cat==='nori') return NORI_CASES.map(x=>x.id);
+ return ['vol']; }
+function rndPick(cat){ const pool=rndPool(cat); if(!G.seen) G.seen={}; let seen=G.seen[cat]||[];
+ let rest=pool.filter(id=>!seen.includes(id)); if(!rest.length){ seen=seen.slice(-1); rest=pool.filter(id=>!seen.includes(id)); if(!rest.length) rest=pool; }
+ const id=pick(rest); G.seen[cat]=seen.concat([id]); return id; }
+function rndName(cat,id){
+ if(cat==='vol'){ const p=PATIENTS.find(x=>x.id===id); return p?p.name+'を訪ねる':'病院で声かけ'; }
+ if(id.startsWith('seq:')){ const p=PROCS.find(x=>'seq:'+x.id===id); return p?'手順ならべ「'+p.t+'」':id; }
+ if(id.startsWith('pick:')){ const p=PICKS.find(x=>'pick:'+x.id===id); return p?p.t:id; }
+ const X={tools:'器具ならべ',vital:'バイタルの異常をさがせ',cpr:'心臓マッサージ(胸骨圧迫)の練習',kibishi:'キビシ主任の抜き打ちテスト',sq:'ハヤカワ先生の抜き打ち小テスト',libq:'図書室のクイズ大会',
+  p_fura:'体育で、立ちくらみの人',p_sabo:'体育をさぼるキザワ',road:'通学路の勝負'};
+ if(X[id]) return X[id];
+ const o=OTOKO.find(x=>x.id===id)||SCHOOL_EP.find(x=>x.id===id)||NORI_CASES.find(x=>x.id===id); if(o) return o.t;
+ return EV_NAME[id]||id; }
+/* ランダムの枠を1つ遊ぶ */
+function evStep(t,i,e){ if(e!=='r') return mainStep(e);
+ gx(); if(!G.slot) G.slot=assignSlots(); const cat=(G.slot[t]&&G.slot[t][i])||'sub', key=t+'_'+i; if(!G.pk) G.pk={};
+ let id=G.pk[key]; if(!id){ id=cat==='vol'?((ptList()[0]||{}).id||'old'):rndPick(cat); G.pk[key]=id; saveG(); }
+ album('rnd_'+cat); runRnd(cat,id); }
+function runRnd(cat,id){
+ if(cat==='vol'){ const p=PATIENTS.find(x=>x.id===id); state='act'; bg('hosp'); bgm('heart'); if(!p||(ptG()[p.id]||0)>=3) return volOld(); return ptVisit(p); }
+ if(cat==='prac') return pracRun(id);
+ if(cat==='school') return schoolRun(id);
+ if(cat==='otoko') return id==='road'?actRoad(false):otokoRun(id);
+ if(cat==='nori') return noriCase(id);
+ if(id==='mate'){ state='talk'; bgm('event'); return mateEvent(()=>finishAct()); }
+ runEv(OEV.find(x=>x.id===id)); }
 /* ---------- ご褒美(ver1.10〜、作り手の指定) ----------
-   そのターンのタスク(講義の確認問題・単元テスト・ほかのキャラのイベント・ボランティア・実技・通学路など)を、1つもまちがえずにクリアすると、
-   ターンのおわりにヒロインとの「ご褒美」。ふだんは短い会話(3択)、4回目ごとにデート。ヒロインの章・ヒロインの日・告白チャンスのターンは対象外。
-   判定:G.tok=このターンの正解の数(sfx('ok')・器具ならべ全問)、G.tmiss=まちがいの数(sfx('ng')・器具ならべのミス・ボランティアの いちばん良くない声かけ)。
+   ver1.11〜:そのターンのノルマ(学習枠+イベント3つ)を、1つもまちがえずにクリアすると、ターンのおわりにヒロインとの「ご褒美」。
+   ふだんは短い会話(3択)、4回目ごとにデート。物語や行事のように、まちがえようのない場面は「クリア」として数える。
+   判定:G.tok=このターンの正解の数(sfx('ok')・器具ならべ全問など)、G.tmiss=まちがいの数(sfx('ng')・器具ならべのミス・ボランティアの いちばん良くない声かけ・補習)。
    正解が1つ以上・まちがい0 でご褒美。ターンのおわり(endTurn)で0にもどす */
-const NO_REWARD_FIX=['夏祭り','学園祭','クリスマス','バレンタイン','修了式'];
-function rewardable(e){ if(!e) return false; if(e.k==='fix') return !NO_REWARD_FIX.includes(e.n);
- if(e.k==='uev'){ const p=G.lec[lecKey(e.u,e.d)]; if(p&&p.hoshu) return false; }
- return ['lec','test','uev','vol','skill','mate','mtest','ev','review'].includes(e.k); }
+function rewardable(e){ return !!e; }
 function rewardCheck(e){ const ok=rewardable(e)&&(G.tok||0)>0&&!(G.tmiss>0); if(!ok) return endTurn(); reward(e); }
 const REWARD_TALKS={
  saki:[
@@ -682,19 +754,16 @@ const REWARD_INTRO={
  yui:{study:'江藤くん、満点だったんだって?すごいね!',vol:'患者さん、江藤くんの話をうれしそうにしてたよ。',act:'今日の江藤くん、すごかったね。…ねえ、少しいっしょに帰らない?'}
 };
 function reward(e){ const k=G.her, h=H(); G.rw=(G.rw||0)+1; h.last=G.t; state='talk'; home(false); bgm('romance'); album('reward'); G.tok=0; G.tmiss=0; saveG();
- const kind=['lec','test','review','mtest'].includes(e.k)?'study':e.k==='vol'?'vol':'act';
+ const cats=(G.slot&&G.slot[G.t])||[], kind=cats.includes('vol')?'vol':cats.some(c=>c==='otoko'||c==='prac')?'act':'study';
  sfx('love'); label('🎁 ご褒美!',`ご褒美 ${G.rw}回目`);
- if(G.rw%4===0){ say('sys',`🎁 このターンのタスクを、ノーミスでクリア!\nご褒美 ${G.rw}回目は…${HN()}とのデート!`); pic(himg(k,2)); RWMUL=0.25; return next(()=>date('ご褒美デート')); }
+ if(G.rw%4===0){ say('sys',`🎁 このターンのタスクを、ノーミスでクリア!\nご褒美 ${G.rw}回目は…${HN()}とのデート!`); pic(himg(k,2)); RWMUL=0.15; return next(()=>date('ご褒美デート')); }
  const pool=REWARD_TALKS[k].concat(TALKS[k]), t=pool[(G.rw-1-Math.floor(G.rw/4))%pool.length];
- const o=t.o; RWMUL=0.2;
+ const o=t.o; RWMUL=0.12;
  say('sys',`🎁 このターンのタスクを、ノーミスでクリア!\n${HN()}が声をかけてきた。(あと${4-G.rw%4}回で、ご褒美デート)`); pic(himg(k,2));
  next(()=>{ say(k,REWARD_INTRO[k][kind],2); next(()=>{ bg('school'); say('sys',t.s); pic(himg(k,1)); next(()=>{ say(...t.q); chat3(k,o,()=>finishAct()); }); }); }); }
 /* 場面のおわり:つぎへ ▶ で次の場面(またはターンのおわり)へ */
 function finishAct(){ RWMUL=1; saveG(); clearPane(); const f=STEP_DONE; STEP_DONE=null; nextBtn(f||endTurn); }
 function skipStep(){ const f=STEP_DONE; STEP_DONE=null; (f||endTurn)(); }
-function amStep(e){ gx();
- if(e.am==='mate'){ if(G.mt.f.length>=MATES.length) return skipStep(); state='talk'; bgm('event'); return mateEvent(()=>finishAct()); }
- actRoad(e.am==='boss'); }
 function runEv(ev){ if(!ev) return finishAct(); state='talk'; home(false); bgm(ev.bgm||'event'); album('oe_'+ev.id); ev.run(()=>finishAct()); }
 function mainStep(e){ const k=e.k;
  if(k==='lec') return lecture(e.u,e.s,e.d);
@@ -705,14 +774,17 @@ function mainStep(e){ const k=e.k;
  if(k==='hday') return heroDay(e);
  if(k==='vol') return volDay(e.p);
  if(k==='skill') return actSkill();
- if(k==='mate') return mateDay(e.c||1);
+ if(k==='mate') return mateDay(1);
  if(k==='mtest') return runEv({id:'mtest',bgm:'test',run:done=>teacherTest(done)});
  if(k==='ev') return runEv(OEV.find(x=>x.id===e.id));
  if(k==='review') return reviewDay(e.n);
+ if(['drill','prev','furi','summer','matome'].includes(k)) return studyQuiz(e);
+ if(k==='road') return actRoad(!!e.boss);
+ if(k==='nori') return noriStory(e.n);
  finishAct(); }
 function endTurn(){
  const wasHalf=halfOf(G.t);
- G.t++; G.step=0; G.tok=0; G.tmiss=0; RWMUL=1; saveG();
+ G.t++; G.step=0; G.tok=0; G.tmiss=0; G.res=[]; G.m0=0; RWMUL=1; saveG();
  if(wasHalf===1&&wOf(G.t-1)%4===3) return monthSummary(); // 月のまとめ
  if(wasHalf===1) return weekEnd();
  turn();
@@ -731,13 +803,13 @@ function monthSummary(){
  say('sys',`${m}月が終わった。${G.t>=TURNS?'':'来月もがんばろう!'}`);
  const lu=Object.entries(G.lec||{}).map(([k,p])=>`${UNIT_NAME[k.replace(/2$/,'')]||k}${/2$/.test(k)?'(まとめ)':''} ${p.test?'✅合格':p.hoshu?'📖補習':'…'}`).join(' ・ ');
  $('note').innerHTML=`<h2>📅 ${m}月のまとめ</h2><div class="row">${faceIcon(G.her)}<div style="flex:1">${HN()} ${G.lover?'💑恋人':''} 💗${h.love} 🤝${h.trust}<div class="bar"><i style="width:${h.love}%;background:#ff6b9a"></i></div><div class="bar" style="margin-top:3px"><i style="width:${h.trust}%;background:#4dabf7"></i></div></div></div>`+
-  `<ul><li>からだの知識 ${G.st.body} ・ 病気とくすり ${G.st.med}</li><li>看護技術 ${G.st.skill} ・ 思いやり ${G.st.care} ・ 男気 ${G.st.otoko||0}</li><li>${HN()}の物語 ${h.ch}/5章 ・ まちがいノート ${G.miss.length}問</li>${lu?`<li>単元テスト:${lu}</li>`:''}<li>思い出アルバム ${Object.keys(ALBUM).length}枚</li></ul>`+
+  `<ul><li>からだの知識 ${G.st.body} ・ 病気とくすり ${G.st.med}</li><li>看護技術 ${G.st.skill} ・ 思いやり ${G.st.care} ・ 男気 ${G.st.otoko||0}</li><li>${HN()}の物語 ${h.ch}/5章 ・ まちがいノート ${G.miss.length}問 ・ 👵ノリ印 ${G.nori||0}個</li><li>ノルマをノーミスでクリアしたご褒美 ${G.rw||0}回</li>${lu?`<li>単元テスト:${lu}</li>`:''}<li>思い出アルバム ${Object.keys(ALBUM).length}枚</li></ul>`+
   `<p class="by">${G.t>=TURNS?'いよいよ修了式。':`来月の授業は「${unitNow(G.t)?UNIT_NAME[unitNow(G.t)]:'これまでのまとめ'}」。`}${!G.lover?`告白されるには、💗と🤝、「${HER[G.her].needName}」、そして💪男気が大事。`:'恋人になっても、進級試験に受かってこそ最高のエンド!'}</p>`;
  $('note').style.display='block'; label(`${m}月のまとめ`,'ここでやめても、つづきから遊べる');
  buttons([{t:'つぎの月へ ▶',cls:'main',f:()=>{ $('note').style.display='none'; turn(); }}]);
 }
 function askKarui(){ state='talk'; G.friend++; const h=H(), r=Math.round(confessRate()/10);
- const tips=[`${HN()}は「${HER[G.her].needName}」がある人に弱いらしいぜ。`,`講義の確認問題と単元テストは、ちゃんと合格しとけよ。落ちると補習で、実習に出られないぞ!`,`実習や事故の場面で、すぐ動けるやつは💪男気が上がる。${HN()}もちゃんと見てるぜ。`,`まちがえた問題は「まちがいノート」に入る。3月の総復習に出るぜ!`,`${HN()}との会話は、相手の気持ちを考えて答えるのがコツだ。`,`その日のタスクを1つもまちがえずにクリアすると、${HN()}がご褒美に話しかけてくれるらしいぜ。4回目はデートだってよ!`];
+ const tips=[`${HN()}は「${HER[G.her].needName}」がある人に弱いらしいぜ。`,`講義の確認問題と単元テストは、ちゃんと合格しとけよ。落ちると補習で、実習に出られないぞ!`,`実習や事故の場面で、すぐ動けるやつは💪男気が上がる。${HN()}もちゃんと見てるぜ。`,`まちがえた問題は「まちがいノート」に入る。3月の総復習に出るぜ!`,`${HN()}との会話は、相手の気持ちを考えて答えるのがコツだ。`,`その日のノルマ(勉強1つとイベント3つ)を1つもまちがえずにクリアすると、${HN()}がご褒美に話しかけてくれるらしいぜ。4回目はデートだってよ!`,`病院ボランティアのまとめ役のノリさん、昔は伝説の看護師だったらしいぜ。見極めに正解すると「ノリ印」がもらえるってよ。`,`町で困ってる人を助けると💪男気が上がる。モテ度アップだぜ!`];
  talk([['karui',G.lover?`もう恋人なんだろ?うらやましいぜ!あとは進級試験だな。`:`${HN()}の今の脈ありメーターは…${r}割ってとこだな。`],['karui',pick(tips)]],()=>hub());
 }
 /* ---------- 講義(ver1.8〜、1.9で時間割に組みこみ) ----------
@@ -777,6 +849,7 @@ function lecTest(u,d){ const key=lecKey(u,d), L=LECT[key], p=G.lec[key]||(G.lec[
 /* 単元イベント:単元テストに合格していれば、習ったことを使う出来事(lessons の ev、または行事・ほかのキャラのイベント)。補習なら見ているだけ */
 function unitEvent(e){ const key=lecKey(e.u,e.d), L=LECT[key], p=G.lec[key]||{}; state='talk'; home(false);
  if(p.hoshu&&!p.test){ bg('school'); bgm('sad'); album('hoshu_'+key);
+  G.tmiss=(G.tmiss||0)+1; // 補習の日は、ノルマ未達成
   return talk([['sys',`「${UNIT_NAME[e.u]}」の補習。みんなが実習に出ているあいだ、江藤くんは教室で問題を解きなおした。`],['hayakawa','まちがえたところを、ひとつずつ確かめましょう。']],()=>quiz(3,'📖 補習',ok=>{ if(ok>=2) p.test=1;
    talk([['sys',ok>=2?'補習はおわった。…でも、実習の場面には、まにあわなかった。':'補習は、まだ続きそうだ…。'],['karui',`江藤っち、補習おつかれ。実習、いろいろあったんだぜ。${HN()}、ちょっとさびしそうだったな。`]],finishAct); },'hayakawa',[e.u],true)); }
  if(L&&L.ev){ bgm('event'); return L.ev(finishAct); }
@@ -844,7 +917,7 @@ function exam(n,title,key){ state='talk'; home(false); bg('school'); bgm('test')
 /* ver1.9〜:行事がいつ起こるかは時間割 CAL で決める(fix の w,h は元の予定のメモ)。FIX・FIX_NAME は CAL から作る(独り言・カルイの予告で使う) */
 const FIXN={}, FIX={}, FIX_NAME={};
 function fix(w,h,name,fn){ FIXN[name]=fn; }
-(window.CAL||[]).forEach((e,t)=>{ const n=e.k==='fix'?e.n:e.k==='uev'&&e.fix?e.fix:null; if(n){ FIX[t]=1; FIX_NAME[t]=n; } });
+(window.CAL||[]).forEach((c,t)=>[c.L].concat(c.E).forEach(e=>{ if(!e||e==='r') return; const n=e.k==='fix'?e.n:e.k==='uev'&&e.fix?e.fix:null; if(n&&!FIX_NAME[t]){ FIX[t]=1; FIX_NAME[t]=n; } })); // ver1.11:1ターンに学習枠とイベント3つ
 fix(5,0,'解剖学の授業',()=>{ state='talk'; home(false); bg('room'); bgm('comic'); album('fx_anat');
  talk([['sys','5月。解剖学の授業で、骨格模型が登場した。'],['gai','カタカタ…。新入生諸君、ワシの骨の名前、言えるかの?'],['eto','ガイコツ先輩!?なんでここにいるんすか。','13'],['gai','ワシは全国の看護学校をめぐっておるのじゃ。さあ、問題じゃ!']],()=>
   quiz(2,'🦴 解剖学の授業',ok=>{ addSt('body',4+ok*3); G.gai+=ok===2?2:ok?1:0; say('gai',ok===2?'カタカタ!見事じゃ!':'カタ…まだまだじゃのう。'); label('🦴 解剖学'); fixEnd(); },'gai',['bone'])); });
@@ -1044,7 +1117,7 @@ const OEV=[
  {id:'anki_battle',bgm:'battle',ok:()=>wOf(G.t)>=3,run:done=>talk([['anki','江藤。オレとテスト勝負だ。3問中2問以上で、お前の勝ちにしてやる。'],['eto','受けて立つっす!','05']],()=>quiz(3,'⚔ アンキとテスト勝負',ok=>{ const win=ok>=2; if(win){ addSt('body',3); addLove(G.her,G.her==='saki'?5:3); } else addStress(5);
    talk([['anki',win?'…くっ、やるな。次は負けん。':'フッ、まだまだだな。'],...(win?[[G.her,G.her==='saki'?'…アンキに勝つなんて、少しは見直したわ。':'江藤くん、すごい!',2]]:[])],done); },'anki',learnedUnits(G.t)))},
  {id:'kibishi_test',bgm:'test',ok:()=>wOf(G.t)>=6,run:done=>talk([['kibishi','江藤くん、抜き打ちの実技テストよ。言った順に、器具をそろえてちょうだい。']],()=>{ label('🧰 キビシ主任の抜き打ちテスト'); order('atk',g=>{ const s=g.all?3:g.n>=3?2:g.n>=2?1:0; addSt('skill',s*2+1); talk([['kibishi',['…やり直しね。','…まあまあね。','合格。手が落ちついてきたわね。','完ぺき。…あなた、案外いい看護師になるかもね。'][s]]],done); }); })},
- {id:'yae_soudan',bgm:'heart',ok:()=>G.stress>=40,run:done=>talk([['sys','購買でパンを買っていると――'],['yae','あんた、顔が疲れてるよ。…はい、これおまけ。ちゃんと寝てるのかい?'],['eto','ヤエさん…しみるっす。','07']],()=>{ addSt('care',2); done(); })},
+ {id:'yae_soudan',bgm:'heart',ok:()=>true,run:done=>talk([['sys','購買でパンを買っていると――'],['yae','あんた、顔が疲れてるよ。…はい、これおまけ。ちゃんと寝てるのかい?'],['eto','ヤエさん…しみるっす。','07']],()=>{ addSt('care',2); done(); })},
  {id:'kizawa_rival',bgm:'battle',ok:()=>wOf(G.t)>=16&&!G.lover,run:done=>talk([['kizawa','フッ…'+HN()+'さん、今度オレとお茶でもどうかな?'],[G.her,'え…えっと…。',4],['eto','ちょっと待つっす!','05'],['kizawa','ほう、江藤。じゃあ知識で勝負だ。2問正解できたら、引いてやろう。']],()=>quiz(2,'⚔ キザワとの勝負',ok=>{ const win=ok>=2;
    if(win) addLove(G.her,8,4); else addLove(G.her,-5);
    talk(win?[['kizawa','…今日のところは、引いてやる。'],[G.her,G.her==='saki'?'…助けてくれたの?…ありがと。':'江藤くん、ありがとう…!',3]]:[['kizawa','フッ、勝負あったな。'],[G.her,'…あ、私、用事があるから!',4],['sys','なんとかその場はおさまったが、江藤くんは少し情けなかった。']],done); },'kizawa',learnedUnits(G.t)))},
@@ -1424,8 +1497,7 @@ const PEOPLE=[
 const HELPERS={donaru:'chars/donaru.jpg',kibishi:'chars/kibishi.jpg'};
 const OP4=[[null,'3時間目は体育。グラウンドで持久走だ。'],['eto','走るのは得意っす。…でも、なんか今日はいろいろ起きそうな予感っす。','06'],
  [null,'困っている人を助けよう。助けた人は「📒 助けた人名鑑」に記録される。\nここで学ぶのは、看護の現場でも使う知識と手当て。']];
-function blsRun(done){
- const S=[
+function blsSteps(){ return [
   n=>step4('① 安全の確認','人が倒れた!まず何をする?',[
      OK('周りが安全か確かめてから近づく','まず自分の安全。車や落ちてくる物など、危険がないか確かめてから近づく'),
      NG('すぐに体を強くゆさぶる','頭や首をけがしているかもしれない。強くゆさぶらない。まず周りの安全を確認'),
@@ -1483,9 +1555,8 @@ function blsRun(done){
      NG('パッドをはがして片づける','パッドは貼ったまま。AEDが2分ごとに解析する'),
      NG('救急車が来るまで何もしない','救急隊に引き継ぐまで、胸骨圧迫とAEDを続ける')],n),
   n=>compress4('⑬ 救急隊が来るまで',20,n)
- ];
- let i=0; (function go(){ if(i>=S.length) return done(); S[i++](go); })();
-}
+ ]; }
+function blsRun(done){ const S=blsSteps(); let i=0; (function go(){ if(i>=S.length) return done(); S[i++](go); })(); }
 const TOOLS=[
  {id:'T01',e:'🩺',name:'聴診器',use:'心臓の音・呼吸の音・おなかの音(腸の動き)を聞く。血圧を測るときにも使う'},
  {id:'T02',e:'🌡️',name:'電子体温計',use:'体温を測る。わきの下では、先をくぼみの奥に当て、少し斜め下からはさむ'},
@@ -1510,7 +1581,7 @@ function recSave(){ try{ localStorage.setItem('tk_dex',JSON.stringify(DEX)); loc
 function dexSeen(f){ DEX[f.n]=DEX[f.n]||{w:0,p:0}; recSave(); }
 function dexWin(f,perfect){ const d=DEX[f.n]=DEX[f.n]||{w:0,p:0}; d.w++; if(perfect) d.p=1; recSave(); }
 /* 1年のセーブ(G)に旧作の進み具合を足す。古いセーブにも足せるように、turn() のたびに呼ぶ */
-function gx(){ if(!G) return; if(G.st.otoko==null) G.st.otoko=0; if(G.step==null) G.step=0; if(!G.lec) G.lec={}; if(!G.pt) G.pt={}; if(!G.road) G.road={b:[]}; if(!G.mt) G.mt={h:{},f:[],test:0}; if(!G.p4) G.p4={}; }
+function gx(){ if(!G) return; if(G.st.otoko==null) G.st.otoko=0; if(G.step==null) G.step=0; if(!G.lec) G.lec={}; if(!G.pt) G.pt={}; if(!G.road) G.road={b:[]}; if(!G.mt) G.mt={h:{},f:[],test:0}; if(!G.p4) G.p4={}; if(!G.res) G.res=[]; if(!G.pk) G.pk={}; if(!G.seen) G.seen={}; if(G.nori==null) G.nori=0; if(!G.slot) G.slot=assignSlots(); if(G.v!==11){ G.v=11; G.step=0; G.res=[]; } }
 /* 制限時間(setInterval。答えたら必ず tmStop) */
 let TM=null;
 function tmStop(){ if(TM){ clearInterval(TM); TM=null; } }
@@ -1678,6 +1749,258 @@ function peEvent(){ state='talk'; gx(); home(false); bg('park'); bgm('sports'); 
  talk(OP4,go); }
 
 
+/* ---------- 学習枠(ver1.11〜):演習・前の単元の復習・ふり返り・夏期補習・総まとめ ----------
+   問題は QB から出す(新しい問題はいらない)。全問正解でノルマ達成(ノーミス) */
+function studyQuiz(e){ state='act'; home(false); pic(null); bg(e.k==='summer'?'summer':'lib'); bgm('test'); const k=e.k, cur=e.u||unitNow(G.t), units=learnedUnits(G.t);
+ let n=5, title, U, rev=false, intro;
+ if(k==='drill'){ U=[cur]; title=`✏ 演習「${UNIT_NAME[cur]}${e.d===2?'(まとめ)':''}」`; intro='演習の時間です。講義で習ったところから5問。'; }
+ else if(k==='prev'){ const pu=UNIT_ORDER.slice(0,mIdx(G.t)).filter(Boolean); U=[pu.length?pu[pu.length-1]:cur]; rev=true; title=`📖 前の単元の復習「${UNIT_NAME[U[0]]}」`; intro=pu.length?`前の単元「${UNIT_NAME[U[0]]}」の復習です。まちがいノートの問題も出しますよ。`:'今日は、ここまでの復習です。'; }
+ else if(k==='furi'){ U=[cur]; n=3; title=`📖 ふり返り「${UNIT_NAME[cur]}」`; intro='今月のふり返り。3問だけです。'; }
+ else if(k==='summer'){ U=units; rev=true; title='📖 夏期補習'; intro='夏期補習です。前期の単元から5問。まちがいノートの問題も出ます。'; }
+ else { U=units; rev=true; title='📖 総まとめ'; intro='進級試験に向けた総まとめ。全部の単元から5問です。'; }
+ talk([['hayakawa',intro]],()=>quiz(n,title,(ok,got)=>{ let b=0,m=0; got.forEach(q=>{ if(UNIT_ST[q.u]==='med') m+=2; else b+=2; }); if(b) addSt('body',b); if(m) addSt('med',m);
+   home(true); pic(etoCard(ok===n?2:ok>=n-1?1:4)); say('sys',`${title}\n${n}問中 ${ok}問 正解。`+(ok===n?' ★全問正解!':'')+(b?`\nからだの知識 +${b}`:'')+(m?`\n病気とくすり +${m}`:'')); label(title); finishAct(); },'hayakawa',U,rev)); }
+
+/* ---------- ②病院実習のミニゲーム(ver1.11〜、作り手の指定:並べ替えや心臓マッサージなど、ゲーム要素をたくさん) ----------
+   ・器具ならべ(order)・手順ならべ(seqGame:カードを正しい順にタップ)・バイタルの異常をさがせ(vitalGame)
+   ・心臓マッサージの練習(cprPractice:胸骨圧迫のリズム)・えらんでタップ(PICKS:step4pick)・キビシ主任の抜き打ちテスト
+   手順のカードは今は絵文字。絵を用意したら、カードに絵をのせられる(作り手の確認待ち)。
+   ※手順・数値は看護の教科書の一般的な内容をAIがまとめたもの。作り手の確認が必要 */
+const PROCS=[
+ {id:'wash',t:'衛生的手洗い',who:'kibishi',intro:'手洗いは感染予防の基本。正しい順に、カードをならべなさい。',ex:'1回30秒以上。指先・親指・手首は洗い残しやすい。',steps:[
+  ['💧','流水で手をぬらす',''],['🧼','石けんを泡立て、手のひらをこする',''],['🤲','手の甲をのばすようにこする',''],['☝️','指先と爪のあいだをこする','洗い残しやすい'],['👍','親指をねじるように洗う','洗い残しやすい'],['⌚','手首を洗う',''],['🚿','流水で流し、ペーパータオルでふく','タオルの共用はしない']]},
+ {id:'ppe_on',t:'防護具をつける順',who:'kibishi',intro:'感染症の患者さんの部屋に入る前。個人防護具をつける順番よ。',ex:'手袋は最後。ガウンのそでの上までおおう。',steps:[
+  ['🧴','手指衛生',''],['🥼','ガウン(エプロン)',''],['😷','マスク',''],['🥽','ゴーグル(フェイスシールド)',''],['🧤','手袋','最後につけ、そでの上までおおう']]},
+ {id:'ppe_off',t:'防護具をはずす順',who:'kibishi',intro:'部屋を出るとき。いちばん汚れているものからはずすのよ。',ex:'はずすときは、汚れた外側にさわらないように。最後に必ず手指衛生。',steps:[
+  ['🧤','手袋','いちばん汚れている'],['🥽','ゴーグル',''],['🥼','ガウン','外側を内側に丸める'],['😷','マスク','ひもを持ってはずす'],['🧴','手指衛生','最後に必ず']]},
+ {id:'bp',t:'血圧のはかり方',who:'kibishi',intro:'聴診器を使った血圧測定。手順をならべて。',ex:'腕帯の高さは心臓と同じ。巻く強さは指1〜2本が入るくらい。',steps:[
+  ['🪑','5分ほど安静にしてもらう',''],['💪','腕帯を心臓の高さで上腕に巻く','指1〜2本が入る強さ'],['🩺','ひじの内側に聴診器を当てる','上腕動脈'],['⬆️','加圧する',''],['🔉','ゆっくり減圧し、音が聞こえ始めた値を読む','最高血圧'],['🔇','音が消えた値を読む','最低血圧']]},
+ {id:'temp',t:'わきの下で体温をはかる',who:'kibishi',intro:'腋窩(えきか)検温。順番に注意して。',ex:'わきのくぼみの奥が、体の中の温度に近い。',steps:[
+  ['🧻','わきの下の汗をふく',''],['🌡️','体温計を前下から、くぼみの奥へ斜めに当てる',''],['🤝','わきを閉じ、腕を軽く押さえる',''],['🔔','鳴ったら取り出し、値を記録する','']]},
+ {id:'wheel',t:'ベッドから車いすへ',who:'kibishi',intro:'車いすへの移乗。安全のための順番があるわ。',ex:'ブレーキのかけ忘れは転倒事故のもと。',steps:[
+  ['🦽','車いすをベッドに斜め(20〜30度)に置く',''],['🛑','ブレーキをかけ、足台を上げる','かけ忘れは転倒のもと'],['🗣️','説明して、ベッドのはしに座ってもらう',''],['🧍','立ち上がりを支える',''],['🔄','向きを変え、深く座ってもらう',''],['🦶','足台を下ろし、足をのせる','']]},
+ {id:'med',t:'薬を飲んでもらう',who:'kibishi',intro:'与薬。まちがいを防ぐ確認の順番よ。',ex:'「正しい患者・薬・量・時間・方法」をくり返し確かめる。',steps:[
+  ['📋','指示(薬・量・時間・方法)を確認',''],['🧴','手指衛生',''],['🙋','患者さんにフルネームを名乗ってもらう','本人確認'],['💊','薬と指示を、もう一度照らし合わせる',''],['🥛','上体を起こし、水かぬるま湯で飲んでもらう',''],['✍️','飲んだのを確かめて記録する','']]},
+ {id:'meal',t:'食事の介助',who:'kibishi',intro:'むせを防ぐ食事介助。順番にならべて。',ex:'あごを軽く引くと、気管に入りにくい。ひと口は少なめに。',steps:[
+  ['🧴','手洗いをして、食事の内容を確認',''],['🛏️','上体を起こし、あごを軽く引いた姿勢に','むせを防ぐ'],['🥄','ひと口の量を少なめにして口へ',''],['👀','飲みこんだのを確かめてから次へ',''],['🦷','食後は口の中をきれいにする','口腔ケア']]},
+ {id:'bls',t:'倒れている人を見たら',who:'kibishi',intro:'一次救命処置の流れ。迷わず動けるように、順番を体に入れなさい。',ex:'普段どおりの呼吸がない・わからないときは、すぐ胸骨圧迫。',steps:[
+  ['⚠️','周りの安全を確認',''],['🗣️','肩をたたき、大声で呼びかける',''],['📞','119番とAEDを、人を指名してたのむ',''],['👀','呼吸を確認する(10秒以内)',''],['🫀','胸骨圧迫(1分間に100〜120回)',''],['⚡','AEDのパッドを貼り、音声にしたがう','']]}
+];
+let SEQNOW=null;
+function seqGame(P,done){ state='act'; home(false); bg('hosp'); bgm('heart'); pic(HELPERS[P.who]||null); let k=0, miss=0, msg='';
+ const ans=P.steps.map(s=>s[0]+' '+s[1]); album('seq_'+P.id);
+ const draw=()=>{ say('sys',`🧩 手順ならべ「${P.t}」\n正しい順に、カードをタップ!`+(msg?'\n'+msg:'')+(k?'\n'+P.steps.slice(0,k).map((s,i)=>`${i+1}. ${s[0]} ${s[1]}`).join('\n'):'')); label(`🧩 ${P.t}`,`${k}/${ans.length} ・ まちがい ${miss}`); };
+ const fin=()=>{ SEQNOW=null; if(!miss) sfx('ok'); const v=addSt('skill',miss?2:5); clearPane(); home(true); pic(etoCard(miss?4:2));
+   say('sys',`🧩「${P.t}」完成!${miss?`(まちがい ${miss}回)`:' ★ノーミス!'}\n`+P.steps.map((s,i)=>`${i+1}. ${s[1]}${s[2]?'('+s[2]+')':''}`).join('\n')+`\n看護技術 +${v}`,null,P.ex); label('🧩 手順ならべ',miss?'':'★ノーミス'); nextBtn(done); };
+ talk([[P.who||'kibishi',P.intro]],()=>{ SEQNOW={ans,k:0}; draw();
+   buttons(shuffle(ans.map((t,i)=>({t,f:b=>{ if(!SEQNOW||b.disabled) return;
+     if(i===k){ b.disabled=true; b.classList.add('right'); k++; SEQNOW.k=k; msg='⭕ '+t; sfx('click'); draw(); if(k>=ans.length) fin(); }
+     else { miss++; sfx('ng'); b.classList.add('wrong'); setTimeout(()=>{ try{ b.classList.remove('wrong'); }catch(e){} },500); msg=`❌ 「${t}」は、まだ先。`; draw(); } }}))),1); }); }
+/* バイタルの異常をさがせ:5つの値のうち、1つだけ異常。3問 */
+let VITNOW=null;
+const VIT_ABN=[
+ ['t','🌡️ 体温','38.6℃','発熱。37.5℃以上は発熱の目安。寒気・顔色・水分がとれているかも見て、すぐ報告'],
+ ['p','💓 脈拍','128回/分','頻脈。成人の目安は60〜100回/分。発熱・脱水・痛み・不安・心臓の病気などで速くなる'],
+ ['p','💓 脈拍','44回/分','徐脈。60回/分未満。ふらつきや意識の変化がないか確かめて報告'],
+ ['r','🌬️ 呼吸','30回/分','呼吸が速い。成人の目安は12〜20回/分。息苦しさ・顔色・SpO2もあわせて見る'],
+ ['b','🩸 血圧','182/104','高い。上の血圧140以上は高血圧の目安。頭痛や吐き気がないか確かめて報告'],
+ ['b','🩸 血圧','80/46','低い。ショックのサインのことも。顔色・冷や汗・意識を確かめて、すぐ報告'],
+ ['s','🫁 SpO2','88%','酸素が足りない。ふつうは96〜99%。90%を下回るのは危険なサイン。すぐ報告']];
+const VIT_NAMES=['ヤマダさん(70代・男性)','スズキさん(60代・女性)','タナカさん(80代・女性)','サトウさん(50代・男性)','イトウさん(40代・女性)'];
+function vitalGame(done){ state='act'; home(false); bg('hosp'); bgm('heart'); pic(HELPERS.kibishi); let r=0, hit=0; album('vital');
+ const one=()=>{ if(r>=3) return fin(); r++; const ab=pick(VIT_ABN), nm=pick(VIT_NAMES), rn=n=>Math.floor(Math.random()*n);
+   const v={t:['🌡️ 体温',(36.2+rn(8)/10).toFixed(1)+'℃'],p:['💓 脈拍',(64+rn(24))+'回/分'],r:['🌬️ 呼吸',(14+rn(5))+'回/分'],b:['🩸 血圧',(108+rn(22))+'/'+(64+rn(14))],s:['🫁 SpO2',(96+rn(4))+'%']};
+   v[ab[0]]=[ab[1],ab[2]]; const items=['t','p','r','b','s'].map(k=>v[k][0]+' '+v[k][1]), ans=ab[1]+' '+ab[2]; VITNOW={a:ans};
+   say('kibishi',`(${r}/3)${nm}のバイタルサイン。\nひとつだけ、すぐ報告が必要な値があるわ。どれ?`); label('🩺 バイタルの異常をさがせ',`${r}/3 ・ 正解 ${hit}`);
+   buttons(items.map(t=>({t,f:b=>{ if(!VITNOW) return; VITNOW=null; disableAll(); const ok=t===ans; if(ok) hit++; [...$('pane').children].forEach(x=>{ if(x.textContent===ans) x.classList.add('right'); }); if(!ok) b.classList.add('wrong'); sfx(ok?'ok':'ng');
+     say('sys',(ok?'⭕ 正解!':`❌ 異常なのは「${ans}」`)+'\n'+ab[3],null,'成人の目安:体温 36〜37℃前後/脈拍 60〜100回/分/呼吸 12〜20回/分/血圧 上が140未満/SpO2 96〜99%'); nextBtn(one); }})),1); };
+ const fin=()=>{ const a=addSt('skill',hit*2), w=addSt('body',hit); home(true); pic(etoCard(hit===3?2:4)); say('sys',`🩺 バイタルの異常をさがせ 3問中 ${hit}問 正解${hit===3?' ★ノーミス!':''}\n看護技術 +${a}、からだの知識 +${w}`); label('🩺 バイタル'); done(); };
+ talk([['kibishi','実習の朝は、バイタルサインの確認から。数字を見て、おかしいものに気づけるかが勝負よ。']],one); }
+/* 心臓マッサージの練習:呼吸の確認 → 手の位置 → 胸骨圧迫30回(リズム) → AEDのパッド → ショック */
+function cprPractice(done){ F4miss=0; state='act'; home(false); bg('hosp'); bgm('emergency'); pic(HELPERS.kibishi); album('cpr');
+ const S=blsSteps(), seq=[S[3],S[4],n=>compress4('🫀 胸骨圧迫(30回)',30,n),S[8],S[10]]; let i=0;
+ const fin=()=>{ tmStop(); const v=addSt('skill',F4miss===0?6:3); pic(HELPERS.kibishi);
+   talk([['kibishi',F4miss===0?'…完ぺき。今の手順なら、本番でも命をつなげるわ。':`まちがい${F4miss}回。手順は、体が覚えるまでくり返しなさい。`],['sys',`看護技術 +${v}\n※いざというときのために、消防署などの救命講習で実際に身につけよう。`]],done); };
+ talk([['sys','実習室に、心肺蘇生の練習用の人形が置いてある。'],['kibishi','人形が倒れていると思って。呼吸の確認から、胸骨圧迫、AEDまで通しでやるわよ。'],['eto','本気でやるっす!','05']],()=>{ (function go(){ if(i>=seq.length) return fin(); seq[i++](go); })(); }); }
+/* えらんでタップ(いくつかえらぶ) */
+const PICKS=[
+ {id:'pressure',t:'床ずれができやすい場所',intro:'寝たきりの患者さんの体を見るわよ。',q:'あおむけで寝ている人。床ずれ(褥瘡)がとくにできやすい場所は?(2つえらぶ)',need:2,after:'骨が出ていて、体重で押される場所にできやすい。2時間ごとを目安に体の向きを変える(体位変換)',opts:[
+  OK('おしりの上の骨のところ(仙骨部)','あおむけでいちばん体重がかかる'),OK('かかと','骨が出ていて、マットに押しつけられる'),NG('おなか','やわらかく、体重もかかりにくい'),NG('手のひら','あおむけでは押されにくい')]},
+ {id:'wash',t:'手洗いの洗い残し',intro:'手洗いのチェックをするわよ。',q:'手洗いで、とくに洗い残しやすい場所は?(3つえらぶ)',need:3,after:'指先・親指・手首は洗い残しが多い。意識して洗う',opts:[
+  OK('指先・爪のまわり','いちばん汚れやすく、洗い残しも多い'),OK('親指のまわり','ほかの指より洗い残しやすい'),OK('手首','忘れやすい'),NG('手のひらのまん中','いちばん洗いやすい場所'),NG('手の甲のまん中','比較的洗いやすい')]},
+ {id:'fall',t:'転倒を防ぐ病室',intro:'高齢の患者さんの病室を整えるわ。',q:'転倒を防ぐ工夫として正しいのは?(2つえらぶ)',need:2,after:'ベッドを低く・ストッパー・手の届く場所に物とナースコール。足元を片づけ、明るく',opts:[
+  OK('ベッドを低くし、ストッパーをかける','高いベッドや動くベッドは転落・転倒のもと'),OK('ナースコールと物を、手の届くところに置く','無理に手をのばすと転ぶ'),NG('床に電気のコードをはわせる','足をひっかける'),NG('かかとのないスリッパをすすめる','ぬげやすく転びやすい。かかとのある靴を')]},
+ {id:'std',t:'血液や体液をさわるとき',intro:'標準予防策(スタンダードプリコーション)の確認よ。',q:'血液や体液にふれるかもしれないとき、正しいのは?(2つえらぶ)',need:2,after:'すべての患者さんの血液・体液は感染のおそれがあるものとして扱う(標準予防策)',opts:[
+  OK('手袋をつける','血液・体液にふれるときは必ず'),OK('終わったら手袋をはずし、手指衛生をする','手袋をしていても、はずしたあとに手を清潔に'),NG('手袋をしたまま、次の患者さんへ','手袋を通して感染を広げてしまう'),NG('素手でさわり、あとで洗えばよい','先に防ぐのが基本')]}
+];
+function pracRun(id){ state='act'; home(false); bg('hosp'); bgm('heart'); pic(null);
+ if(id==='tools'){ pic(HELPERS.kibishi); say('kibishi','処置の前に、使う器具をそろえて。名前の順に、器具の絵をならべるのよ。'); label('🧰 器具ならべ'); return next(()=>order('atk',g=>{ const v=addSt('skill',g.all?5:2); home(true); pic(etoCard(g.all?2:4)); say('sys',`🧰 ${g.n} / 4 正しくならべた`+(g.all?' ★ノーミス!':'')+ordMissText(g)+`\n看護技術 +${v}`); label('🧰 器具ならべ'); finishAct(); })); }
+ if(id==='vital') return vitalGame(finishAct);
+ if(id==='cpr') return cprPractice(finishAct);
+ if(id==='kibishi') return runEv(OEV.find(x=>x.id==='kibishi_test'));
+ if(id.startsWith('seq:')) return seqGame(PROCS.find(p=>'seq:'+p.id===id)||PROCS[0],finishAct);
+ if(id.startsWith('pick:')){ const P=PICKS.find(p=>'pick:'+p.id===id)||PICKS[0]; F4miss=0; pic(HELPERS.kibishi); album('pick_'+P.id);
+   return talk([['kibishi',P.intro]],()=>step4pick('👆 '+P.t,P.q,P.opts,P.need,()=>{ const v=addSt('skill',F4miss?2:4); home(true); pic(etoCard(F4miss?4:2)); say('sys',`👆 ${P.t}\n${F4miss?`まちがい ${F4miss}回。`:'★ノーミス!'}\n看護技術 +${v}`); label('💉 病院実習'); finishAct(); },P.after)); }
+ finishAct(); }
+
+/* ---------- ③学校の出来事(ver1.11〜) ---------- */
+const SCHOOL_EP=[
+ {id:'s_needle',t:'実習室の片づけ',st:'skill',lines:[['sys','放課後、実習室の片づけ当番。トレーの上に、使ったあとの注射針がある。'],['kibishi','江藤くん。その針、どう片づける?']],opts:[
+  ['キャップをせず、そのまま専用の容器(針捨て容器)に捨てる',true,'使った針にキャップをもどそうとすると、指を刺す事故(針刺し事故)が起きやすい。リキャップはしない'],
+  ['キャップをもどしてから、ふつうのごみ箱へ',false,'リキャップは針刺し事故のもと。ふつうのごみ箱にも捨てない'],
+  ['ティッシュでくるんで、ふつうのごみ箱へ',false,'ごみを集める人が刺してしまう。必ず専用の容器へ']],after:[['kibishi','正解。…自分も、ごみを集める人も守る片づけね。'],['kibishi','…針刺し事故は、感染のおそれもあるの。必ず覚えて。']]},
+ {id:'s_fever',t:'熱っぽいクラスメイト',st:'skill',lines:[['sys','昼休み。となりの席の子が「なんか熱っぽい…」と言っている。保健室で体温計を借りてきた。'],['sys','わきの下で正しくはかるには?']],opts:[
+  ['汗をふき、体温計を前下から斜めに、くぼみの奥へ当てて、わきを閉じる',true,'わきのくぼみの奥が、体の中の温度に近い。汗はふいてから'],
+  ['わきの外側に、先を軽くのせるだけ',false,'外側では低く出る。くぼみの奥に当てる'],
+  ['はかる直前に、冷たい水で顔を洗ってもらう',false,'はかる前は安静に。運動・入浴・食事のすぐあとも避ける']],after:[['sys','37.9℃。先生に伝えて、早めに帰って休むことになった。'],['sys','…はかり直したら、37.9℃。最初の値は低く出ていたようだ。']]},
+ {id:'s_alcohol',t:'アルコールで手指消毒',st:'skill',lines:[['sys','朝の実習前。入り口に、手指消毒のボトルが置いてある。'],['kibishi','アルコールの手指消毒、正しくできる?']],opts:[
+  ['手全体がぬれるくらいの量をとり、乾くまですりこむ',true,'量が少ないと、すりこめない場所ができる。指先・親指・手首まで、乾くまで'],
+  ['1滴だけ手のひらにつけて、すぐふく',false,'少なすぎるし、ふくと効果が落ちる。乾くまですりこむ'],
+  ['手が汚れていても、アルコールだけで十分',false,'目に見える汚れがあるときは、石けんと流水で洗う']],after:[['kibishi','そう。量と、乾くまで。'],['kibishi','…量と、乾くまですりこむこと。もう一度ね。']]},
+ {id:'s_cough',t:'せきエチケット',st:'med',lines:[['sys','授業中。うしろの席の人が、口をおさえずに大きなせきをしている。'],['sys','せきエチケットとして、すすめるのは?']],opts:[
+  ['マスクをする。ないときはティッシュや、そでの内側で口と鼻をおおう',true,'しぶきを広げないのが、せきエチケット。手でおさえたら、その手を洗う'],
+  ['手のひらで口をおさえて、そのまま教科書をめくる',false,'手についたウイルスが、物を通して広がる'],
+  ['人のいない方向を向いて、思いきりせきをする',false,'しぶきは遠くまで飛ぶ。口と鼻をおおう']],after:[['sys','「あ、ごめん」…その人はマスクをつけてくれた。'],['sys','…その日の午後、クラスで、せきをする人が少し増えた気がする。']]},
+ {id:'s_burn',t:'調理実習のやけど',st:'care',lines:[['sys','栄養学の調理実習。クラスメイトが、なべのふちで指をやけどした!'],['sys','まず何をする?']],opts:[
+  ['すぐに流水で、痛みがやわらぐまで(10〜20分くらい)冷やす',true,'まず冷やすのが基本。水ぶくれはつぶさない。広い範囲や顔のやけどは、すぐ受診'],
+  ['バターや油をぬる',false,'油をぬると熱がこもり、感染のもとにもなる。まず流水で冷やす'],
+  ['水ぶくれをつぶして、消毒する',false,'水ぶくれは傷を守っている。つぶさない']],after:[['sys','「冷やしたら、ずいぶん楽になった。ありがとう!」'],['sys','先生があわてて流水で冷やしてくれた。']]},
+ {id:'s_allergy',t:'食物アレルギーの確認',st:'med',lines:[['sys','調理実習の献立は、エビフライ。'],['sys','班のひとりが「エビアレルギーがある」と言った。どうする?']],opts:[
+  ['先生に伝え、その人の分は材料を変える。調理器具も分けて使う',true,'少しでも口に入ると、じんましん・息苦しさなど重い症状(アナフィラキシー)が出ることがある。器具からまざるのも防ぐ'],
+  ['少しなら大丈夫だろうと、そのまま作る',false,'少量でも重い症状が出ることがある'],
+  ['エビをよく加熱すれば大丈夫',false,'加熱しても、アレルギーの原因はなくならない']],after:[['sys','その人の分は、とり肉のフライになった。「気にしてくれて、ありがとう」'],['sys','先生があわてて止めに入った。…アレルギーは、命にかかわることもある。']]}
+];
+function schoolRun(id){ state='act'; home(false); pic(null); bg('school'); bgm('event'); const units=learnedUnits(G.t);
+ if(id==='sq') return talk([['hayakawa','はい、教科書をしまって。抜き打ち小テストです。3問。']],()=>quiz(3,'📝 抜き打ち小テスト',ok=>{ const v=addSt('body',ok*2); home(true); pic(etoCard(ok===3?2:4)); say('sys',`抜き打ち小テスト 3問中 ${ok}問 正解。${ok===3?'★全問正解!':''}\nからだの知識 +${v}`); label('🏫 学校の出来事'); finishAct(); },'hayakawa',units));
+ if(id==='libq') return talk([['sys','昼休みの図書室。「看護クイズ大会」のポスターがはってある。'],['anki','江藤。オレと組め。3問全問正解で優勝だ。']],()=>quiz(3,'📚 図書室のクイズ大会',ok=>{ const v=addSt('body',ok*2); home(true); pic(etoCard(ok===3?2:4)); say('sys',ok===3?`🏆 全問正解で優勝!\nからだの知識 +${v}`:`3問中 ${ok}問。…優勝は逃した。\nからだの知識 +${v}`); label('🏫 学校の出来事'); finishAct(); },'anki',units));
+ if(id==='gai_quiz') return runEv(OEV.find(x=>x.id==='gai_quiz'));
+ if(id==='p_fura'||id==='p_sabo'){ bg('park'); bgm('sports'); return talk([['sys','体育の時間。グラウンドで――']],()=>helpCase(PEOPLE.find(p=>p.id===id),st=>{ const v=addSt('care',st); home(true); pic(etoCard(st===3?2:1)); say('sys',`思いやり +${v}`); label('🏫 学校の出来事'); finishAct(); })); }
+ const x=SCHOOL_EP.find(s=>s.id===id); if(!x) return finishAct();
+ talk(x.lines,()=>choose(x.opts,ok=>{ const v=addSt(x.st||'care',ok?4:1); talk([x.after[ok?0:1]],()=>{ home(true); pic(etoCard(ok?2:4)); say('sys',`🏫 ${x.t}\n${ST_NAME[x.st||'care']} +${v}`); label('🏫 学校の出来事'); finishAct(); }); },'🏫 '+x.t)); }
+
+/* ---------- ⑤男気イベント(ver1.11〜、作り手の指定:モテ度アップ) ----------
+   町で困っている人を助ける。ノーミスで男気+3、ヒロインの💗も少し上がる(見た目ではなく、行動への信頼として書く)。
+   通学路の勝負(actRoad)も、この種類に入る。※手当ての内容はAIがまとめたもの。作り手の確認が必要 */
+const OTOKO=[
+ {id:'o_seat',t:'電車で席をゆずる',bg:'school',lines:[['sys','帰りの電車。つり革につかまる人の中に、おなかの大きい人と、つえをついたおじいさんがいる。'],['eto','オレ、座ってるっす…。','08']],qs:[['どうする?',[
+  ['立ち上がって「よかったらどうぞ」と声をかける',true,'声をかけにくいときも、立って場所をあけるだけで伝わることがある'],['寝たふりをする',false,'気づいたなら、ゆずる勇気を'],['大声で「妊婦さんですか!?」と聞く',false,'周りに聞こえる大声は、相手をこまらせる。そっと声をかける']]]],
+  win:[['sys','「ありがとう。助かるわ」おなかの大きい人が、ほっとした顔で座った。'],['eto','…立ってるほうが、足の筋トレになるっす。','06']]},
+ {id:'o_stroller',t:'駅の階段とベビーカー',bg:'school',lines:[['sys','駅の階段の下。ベビーカーを前に、お母さんが困った顔で上を見ている。エレベーターは点検中だ。']],qs:[['どうする?',[
+  ['「お手伝いしましょうか」と声をかけ、どこを持つか聞いてから運ぶ',true,'まず声をかけて、相手のやり方を聞く。赤ちゃんを乗せたままにするかも本人に確かめる'],['だまってベビーカーを持ち上げる',false,'いきなりさわると、びっくりさせてしまう。声をかけてから'],['見なかったことにする',false,'声をかけるだけでも、助けになる']]]],
+  win:[['sys','「本当にありがとうございます!」赤ちゃんが、江藤くんの金髪をつかんで笑った。'],['eto','いてて…元気な赤ちゃんっす。','02']]},
+ {id:'o_knee',t:'公園でころんだ子ども',bg:'park',lines:[['sys','公園。小さな男の子がころんで、ひざから血がにじんでいる。砂がついている。'],['foe','うわあああん!']],qs:[['まず、傷をどうする?',[
+  ['水道の流水で、砂や汚れをよく洗い流す',true,'すり傷は、まず流水で汚れを落とすのが大事。そのあと清潔なガーゼなどでおおう'],['つばをつける',false,'口の中の菌が傷に入ってしまう'],['砂がついたまま、ばんそうこうを貼る',false,'汚れが残ると、化膿のもとになる']]]],
+  win:[['sys','男の子は泣きやんで、「おにいちゃん、ありがとう!」と手をふった。'],['eto','強い子っす。','06']]},
+ {id:'o_heat',t:'夏の歩道で',bg:'summer',lines:[['sys','真夏の昼。歩道のすみで、おばあさんが顔を赤くして、ぐったりしている。'],['foe','…なんだか…ふらふらして…。']],qs:[['まず、どうする?',[
+  ['日かげや涼しい場所へ移し、首・わきの下・足の付け根を冷やす',true,'熱中症の手当ては、涼しい場所・体を冷やす・水分。太い血管が通るところを冷やす'],['日なたのベンチで、しばらく様子を見る',false,'暑い場所にいると悪化する。まず涼しい場所へ'],['熱いお茶を飲ませる',false,'体を冷やすのが先。飲めるなら、冷たい水や経口補水液を']]],
+  ['呼びかけへの返事がおかしく、自分で水を飲めない。次は?',[
+  ['すぐ119番通報し、冷やし続ける',true,'意識がおかしい・自分で飲めないときは重症のサイン。すぐ救急車を呼ぶ'],['無理に口へ水を流しこむ',false,'意識がはっきりしない人に飲ませると、むせて危険'],['少し休めば治るので、帰ってもらう',false,'重症のおそれ。ひとりにしない']]]],
+  win:[['sys','救急隊に引き継いだ。数日後、お孫さんがお礼を言いに来てくれた。'],['eto','オレも、水分ちゃんととるっす。','12']]},
+ {id:'o_nose',t:'鼻血の小学生',bg:'park',lines:[['sys','下校中の小学生が、鼻血を出して上を向いている。']],qs:[['どうする?',[
+  ['座らせて少し前かがみにし、小鼻をつまんで押さえる',true,'鼻血の多くは、鼻の入口近くから出る。小鼻をつまんで10分ほど押さえる。前かがみで、血を飲みこまないように'],['上を向かせて、首のうしろをトントンたたく',false,'上を向くと血がのどに流れ、気持ち悪くなる。首をたたいても止まらない'],['ティッシュを奥まで、ぎゅうぎゅうにつめる',false,'奥までつめると傷つける。まず小鼻を押さえる']]]],
+  win:[['sys','10分ほどで、鼻血は止まった。「止まった!ありがとう!」'],['eto','鼻血の止め方も、看護の勉強っす。','15']]},
+ {id:'o_tourist',t:'道に迷った旅行者',bg:'school',lines:[['sys','駅前。地図を持った外国人の旅行者が、困った顔をしている。'],['foe','Excuse me… エキ、ドコ…デスカ?']],qs:[['どうする?',[
+  ['ゆっくり短い言葉と身ぶりで伝え、スマホの翻訳や地図も使う',true,'「やさしい日本語」と身ぶり、翻訳アプリ。病院でも同じ工夫が役に立つ'],['早口の日本語で、長く説明する',false,'早口や長い文は伝わりにくい'],['英語ができないので、走って逃げる',false,'言葉が完ぺきでなくても、伝える方法はある']]]],
+  win:[['sys','「Thank you! アリガトウ!」旅行者は笑顔で駅へ向かった。'],['eto','サンキューっす!…今の、合ってるっすか?','06']]},
+ {id:'o_cane',t:'白いつえの人',bg:'school',lines:[['sys','歩道が工事中。白いつえを持った人が、立ち止まって困っている。']],qs:[['どうする?',[
+  ['「何かお手伝いしましょうか」と声をかけ、どうしてほしいか聞いてから案内する',true,'まず声をかける。案内するときは、ひじや肩を持ってもらい、半歩前を歩く。いきなり腕を引っぱらない'],['だまって腕をつかみ、引っぱって歩く',false,'いきなりさわると、こわい思いをさせる。声をかけ、相手のやり方を聞く'],['つえをとって、先に安全を確かめてあげる',false,'つえは目の代わり。勝手にとらない']]]],
+  win:[['sys','「助かりました。声をかけてもらえると、本当に安心します」'],['eto','また会ったら、声かけるっす!','06']]},
+ {id:'o_bike',t:'自転車でころんだ人',bg:'park',lines:[['sys','交差点。自転車でころんだ大学生が、頭を押さえて座りこんでいる。'],['foe','いてて…ちょっと、頭打ったかも…。']],qs:[['まず、どうする?',[
+  ['安全な場所で座ったまま休んでもらい、名前や今日の日付を聞いて、受け答えを確かめる',true,'頭を打ったときは、意識・受け答え・吐き気・手足のしびれに注意。おかしいときはすぐ119番'],['「大丈夫っすよ!」と立たせて、自転車に乗ってもらう',false,'あとから具合が悪くなることもある。無理に動かさない'],['頭を強くゆさぶって、目をさまさせる',false,'ゆさぶってはいけない']]]],
+  win:[['sys','受け答えはしっかりしていた。家族が迎えに来て、念のため病院へ行くことになった。'],['eto','頭を打ったら、その日は様子を見てくださいっす。','12']]},
+ {id:'o_bee',t:'ハチに刺された人',bg:'park',lines:[['sys','ハイキングコースの入口。ハチに刺された男性が、「息が苦しい…体がかゆい…」と言っている。顔が赤く、はれてきた。']],qs:[['どうする?',[
+  ['すぐ119番通報し、楽な姿勢で様子を見守る。自分の注射薬(エピペン)を持っていたら、使うのを手伝う',true,'刺されたあと息苦しさや全身の症状があれば、アナフィラキシーのおそれ。すぐ救急車'],['冷やして、しばらく様子を見る',false,'息苦しさは命にかかわるサイン。すぐ119番'],['走って病院へ行ってもらう',false,'動くと悪化することも。救急車を呼ぶ']]]],
+  win:[['sys','救急車が到着し、男性は運ばれていった。救急隊員が「早い通報でした」と言った。'],['eto','…手が、ふるえてるっす。','12']]},
+ {id:'o_wallet',t:'落とし物の財布',bg:'school',lines:[['sys','歩道に、ぶあつい財布が落ちている。まわりにはだれもいない。'],['karui','江藤っち…中身、見ちゃう?']],qs:[['どうする?',[
+  ['中身にさわらず、近くの交番に届ける',true,'落とし物は警察へ。落とした人は、きっと困っている'],['中のお金で、やきそばパンを買う',false,'人の物を使ってはいけない'],['見なかったことにして通りすぎる',false,'届けるだけで、だれかが助かる']]]],
+  win:[['sys','数日後。財布の持ち主から、お礼の手紙が届いた。'],['karui','江藤っち、男前すぎるぜ…!']]},
+ {id:'o_ankle',t:'足首をひねった人',bg:'park',lines:[['sys','公園のバスケットコート。着地で足首をひねった人が、うずくまっている。']],qs:[['まず、どうする?',[
+  ['動かさずに休ませ、冷やして、足を少し高くする',true,'ねんざの手当ての基本は、安静・冷やす・圧迫・高くする(RICE)。痛みが強い、変形しているときは受診'],['すぐにもみほぐす',false,'もむと、はれや内出血が悪化する'],['がまんして、試合を続けてもらう',false,'悪化させる。まず休ませる']]]],
+  win:[['sys','「冷やしたら、だいぶ楽になった。サンキュー!」'],['eto','今日は、もう帰って休むっす。','06']]},
+ {id:'o_choke',t:'のどにつまった!',bg:'school',lines:[['sys','フードコート。おじいさんが、のどを押さえて苦しそうにしている。声が出ない。せきもできない。']],qs:[['どうする?',[
+  ['大声で人を呼んで119番をたのみ、背中の肩甲骨のあいだを、手のひらのつけねで強くたたく',true,'声が出ない・せきができないのは、のどがつまったサイン。119番と、背中をたたく手当て(背部叩打法)'],['水を飲ませて、流しこむ',false,'つまっているところに水を入れると、さらに危険'],['しばらく様子を見る',false,'数分で命にかかわる。すぐ動く']]]],
+  win:[['sys','何回かたたくと、食べ物が出てきた。おじいさんが、大きく息を吸いこんだ。'],['eto','…よ、よかったっす…。','12']]},
+ {id:'o_hypo',t:'ふるえる男性',bg:'school',lines:[['sys','駅のベンチ。男性が冷や汗をかいて、手がふるえている。'],['foe','…糖尿病の薬を飲んでいて…昼を食べそこねて…。']],qs:[['どうする?',[
+  ['意識がはっきりしているので、ブドウ糖や砂糖入りのジュースをとってもらう',true,'低血糖のサイン。意識があり飲みこめるなら、ブドウ糖など。よくならない・意識がおかしいときは119番'],['水だけ飲んでもらう',false,'血糖を上げるには、糖分が必要'],['眠そうなので、そのまま寝かせておく',false,'低血糖が進むと意識を失う。すぐ糖分を']]]],
+  win:[['sys','しばらくすると、ふるえがおさまった。「…助かった。いつもは持ち歩いてるんだが」'],['eto','カバンにブドウ糖、入れといてくださいっす。','12']]}
+];
+function otokoRun(id){ const x=OTOKO.find(o=>o.id===id); if(!x) return finishAct(); state='act'; home(false); pic(null); bg(x.bg||'park'); bgm('event'); album('ot_'+id); let i=0, miss=0;
+ const ask=()=>{ if(i>=x.qs.length) return fin(); const [q,opts]=x.qs[i++]; say('sys',q); choose(opts,ok=>{ if(!ok) miss++; ask(); },'💪 '+x.t); };
+ const fin=()=>{ const v=addSt('otoko',miss?1:3); if(!miss){ RWMUL=0.5; addLove(G.her,1); RWMUL=1; } /* 男気の💗は控えめ(回数が多いので) */ const seen=!miss&&Math.random()<0.35, k=G.her;
+   talk((miss?[['eto','…もっと、ちゃんと動けるようになりたいっす。','16']]:x.win).concat(seen?[[k,k==='saki'?'…さっきの、見てたわよ。…ちょっとだけ、かっこよかった。':'江藤くん、さっきの見てたよ。…やさしいんだね。',3]]:[]),()=>{
+     home(true); pic(etoCard(miss?4:2)); say('sys',`💪 ${x.t}\n男気 +${v}${miss?'':'(モテ度アップ!)'}`); label('💪 男気'); finishAct(); }); };
+ talk(x.lines,ask); }
+
+/* ---------- ⑥伝説の看護師ノリさん(ver1.11〜、作り手の承認:AIの案) ----------
+   乗松典子(のりまつ のりこ)、64歳。救急外来・病棟・訪問看護で40年働いた元看護師長。今は病院ボランティアのまとめ役。
+   豪快でよく笑う。患者さんの前では静かでていねい。口ぐせ「看護はね、目と手と、それから心だよ」「数字の前に、顔を見な」。
+   恋愛要素なし(師匠の役)。絵はまだないので、セリフだけ(chars/nori.jpg を用意したら WHOIMG に足す)。
+   見極め(noriCase):患者さんのようすから「まず何を見る?何をする?」を2問。ノーミスで「ノリ印」(G.nori)。10個で白衣の誓いエンドの条件にもなる。
+   ※観察・優先順位の内容はAIがまとめたもの。作り手の確認が必要 */
+const NORI_CASES=[
+ {id:'n_pale',t:'顔色の悪い人',lines:[['nori','待合室のすみの男の人、見てごらん。顔が青白くて、冷や汗をかいてる。']],qs:[
+  ['まず何をする?','顔色が悪く、冷や汗をかいている人がいる。まず何をする?',[OK('そばに行って声をかけ、受け答えを確かめる','まず意識(反応)を確かめる。受け答えがおかしければ、すぐ人を呼ぶ'),NG('受付で順番を確かめる','順番より、今の状態が先'),NG('遠くから、しばらく見守る','近づいて確かめないとわからない'),NG('水を一気に飲ませる','状態がわからないうちに飲ませない')]],
+  ['次は?','「…胸が苦しい」と小さな声で言った。次は?',[OK('すぐ看護師(医療者)を呼び、楽な姿勢でそばにいる','胸の苦しさと冷や汗は、心臓の病気のサインのことも。ひとりで判断せず、すぐ知らせる'),NG('胸をさすって、気のせいだと言う','気のせいと決めつけない'),NG('歩いて救急外来まで行ってもらう','動くと悪化することも'),NG('痛み止めをあげる','薬は自己判断であげない')]]]},
+ {id:'n_choke',t:'食事中にむせる人',lines:[['nori','食堂で、おばあさんがむせてるね。ゴホゴホ、せきこんでる。']],qs:[
+  ['まず何をする?','食事中に、高齢の人がむせて、せきこんでいる。声は出ている。',[OK('食事をいったん止め、前かがみでせきをしてもらう','せきが出ているうちは、自分で出そうとしている。せきを助ける'),NG('すぐに水を飲ませる','水でさらにむせることがある'),NG('急いで残りを食べてもらう','むせているときに食べると危険'),NG('あおむけに寝かせる','あおむけは、のどにつまりやすい')]],
+  ['落ちついたら?','落ちついた。次からむせないために、どんな姿勢で食べてもらう?',[OK('上体を起こし、あごを軽く引いた姿勢','あごを引くと、食べ物が気管に入りにくい'),NG('あごを上げて、上を向いた姿勢','上を向くと、気管に入りやすい'),NG('横になったまま','むせやすい'),NG('早食い','ひと口は少なめに、ゆっくり')]]]},
+ {id:'n_drip',t:'点滴のところが痛い',lines:[['nori','点滴をしている人が、腕をさすってるね。']],qs:[
+  ['まず何を見る?','「点滴のところが痛い。はれてる気がする」と言われた。',[OK('針の刺さっているまわりの、はれ・赤み・痛みを見る','点滴が血管の外にもれていることがある(もれ)。見て確かめる'),NG('点滴の袋の名前だけ見る','まず刺しているところを見る'),NG('気のせいだと言う','訴えを大切に'),NG('腕を強くもむ','もむと悪化することも')]],
+  ['次は?','はれていて、冷たい感じがする。次は?',[OK('すぐ看護師に知らせる(点滴を止めるかは看護師が判断)','学生やボランティアが勝手に針や点滴をさわらない。すぐ報告'),NG('自分で針を抜く','針の処置は医療者が行う'),NG('点滴の速さを速くする','勝手に調節しない'),NG('様子を見て、明日伝える','もれは早く対応するほどよい')]]]},
+ {id:'n_night',t:'夜中に起き上がる人',lines:[['nori','夜の病棟。足の弱いおじいさんが、ひとりでベッドから降りようとしてる。']],qs:[
+  ['まず何をする?','足の弱い高齢の人が、夜中にひとりで立ち上がろうとしている。',[OK('そばに行って声をかけ、何をしたいのか聞く','トイレに行きたいなど、理由があることが多い。まず聞く'),NG('大声で「動かないで!」としかる','おどろいて転んでしまうこともある'),NG('明かりを消して、寝るように言う','暗いと、もっと危ない'),NG('見なかったことにする','転倒は大けがにつながる')]],
+  ['次は?','「トイレに行きたい」と言った。',[OK('ナースコールで看護師に伝え、つきそって、ゆっくり行く','ひとりで歩かせない。足元を明るくし、はきなれた靴で'),NG('急いで走ってもらう','転倒の危険'),NG('がまんしてもらう','がまんさせない。安全に行けるようにする'),NG('ひとりで行ってもらう','つきそう')]]]},
+ {id:'n_kid',t:'ぐったりした子ども',lines:[['nori','小児科の待合室。熱のある子が、お母さんのひざでぐったりしてるね。']],qs:[
+  ['まず何を見る?','熱が38.5℃。ぐったりしていて、水分があまりとれていないらしい。',[OK('くちびるや口の中のかわき、おしっこが出ているかを見る・聞く','子どもは脱水になりやすい。口のかわき・尿の量・泣いても涙が出ないかを見る'),NG('身長をはかる','今は脱水のサインを見る'),NG('好きなアニメを聞く','安心させる声かけはよいが、まずは観察'),NG('熱をすぐ下げるため、氷水につける','急に冷やしすぎない')]],
+  ['次は?','おしっこが、朝から出ていない。',[OK('すぐ看護師に伝える','尿が出ないのは、脱水が進んでいるサインのことも。早めに伝える'),NG('もう少し待つ','子どもは急に悪くなることがある'),NG('ジュースを一気に飲ませる','少しずつ、指示に合わせて'),NG('寝かせて、そっとしておく','伝えるのが先')]]]},
+ {id:'n_heel',t:'かかとの赤み',lines:[['nori','寝たきりの人の足を見てごらん。']],qs:[
+  ['何に気づく?','寝たきりの人のかかとが赤い。指で押しても、赤みが消えない。',[OK('床ずれ(褥瘡)の始まりかもしれない','押しても消えない赤みは、褥瘡の初めのサイン'),NG('日焼けしている','寝たきりで日焼けはしにくい'),NG('健康なしるし','押しても消えない赤みは注意'),NG('かぶれただけなので、強くこする','こすると悪化する')]],
+  ['次は?','褥瘡の始まりかもしれない。どうする?',[OK('看護師に伝え、そこに圧がかからないよう体の向きやクッションを工夫する','圧をとりのぞくのが基本。体位変換やクッションで'),NG('赤いところを強くマッサージする','マッサージは悪化させることがある'),NG('そのままにする','早めに対応すれば、悪くなるのを防げる'),NG('ばんそうこうを貼る','まず圧をとりのぞく')]]]},
+ {id:'n_walk',t:'手術のあと、はじめて歩く',lines:[['nori','手術の次の日。はじめて歩く人がいるよ。']],qs:[
+  ['まず何をする?','手術の次の日。はじめてトイレまで歩きたいという。',[OK('看護師と一緒に、つきそう準備をする','手術後はじめて歩くときは、ふらつき・立ちくらみが起こりやすい'),NG('ひとりで行ってもらう','転倒の危険'),NG('走っていけば早い','ゆっくり'),NG('ずっと寝ていたほうがいいと言う','早めに歩くのは回復のため。安全に')]],
+  ['立ち上がったら?','立ち上がった。何に気をつけて見る?',[OK('顔色、ふらつき、気分が悪くないか','立ちくらみ・顔色・冷や汗を見ながら、ゆっくり'),NG('髪型','まずは体調'),NG('歩くスピードだけ','顔色やふらつきも'),NG('何も見なくてよい','観察しながら歩く')]]]},
+ {id:'n_hypo',t:'「なんだか変」',lines:[['nori','糖尿病の人が「なんだか変だ」って言ってるね。']],qs:[
+  ['まず何を見る?','糖尿病で治療中の人。「なんだか変だ」と言い、冷や汗をかいて、手がふるえている。',[OK('低血糖のサインかもしれない、と考える','冷や汗・ふるえ・動悸・強い空腹感は低血糖のサイン'),NG('ただの寒がり','冷や汗とふるえは注意'),NG('食べすぎ','逆。血糖が下がりすぎている'),NG('眠いだけ','意識がぼんやりするのも低血糖のサイン')]],
+  ['次は?','意識ははっきりしている。',[OK('すぐ看護師に伝え、指示にそってブドウ糖などをとってもらう','意識があるうちに糖分を。学生だけで判断せず、看護師と'),NG('インスリンをもう一度打つ','さらに血糖が下がって危険'),NG('明日まで様子を見る','すぐ対応する'),NG('運動してもらう','血糖がもっと下がる')]]]},
+ {id:'n_cry',t:'「もうやめたい」',lines:[['nori','長く入院している人が、窓のほうを向いて泣いてるね。']],qs:[
+  ['まず何をする?','「もう治療、やめたい」と泣いている。',[OK('そばに座り、さえぎらずに気持ちを聞く','まず気持ちを受けとめる(傾聴)。すぐに答えを出そうとしない'),NG('「がんばりましょう!」と強くはげます','はげましが、つらく感じることもある'),NG('話を変えて、明るい話をする','気持ちを話す機会をうばってしまう'),NG('聞こえなかったふりをする','大切なサインを見のがす')]],
+  ['次は?','話を聞いた。このあとは?',[OK('本人に伝えてもいいか聞いて、看護師に伝える','大切な気持ちは、チームで共有して支える'),NG('だれにも言わない約束をする','ひとりで抱えない。チームで支える'),NG('家族にこっそり電話する','本人の気持ちを大切に。まず看護師へ'),NG('忘れる','大切な情報')]]]},
+ {id:'n_breath',t:'息苦しそうな人',lines:[['nori','肺炎で入院してる人、肩で息をしてるね。']],qs:[
+  ['まず何を見る?','肩で息をしていて、苦しそう。',[OK('呼吸の回数、顔色やくちびるの色、SpO2','呼吸が速い・くちびるが紫(チアノーゼ)・SpO2が低いのは危険なサイン'),NG('好きな食べ物','まず呼吸の状態'),NG('靴のサイズ','関係ない'),NG('何も見ずに、窓を閉める','まず観察')]],
+  ['次は?','くちびるが少し紫色。SpO2は89%。',[OK('すぐ看護師に伝え、上体を起こした楽な姿勢にする','SpO2 90%未満は酸素が足りないサイン。上体を起こすと呼吸が楽になりやすい'),NG('あおむけに寝かせる','あおむけは呼吸が苦しくなりやすい'),NG('深呼吸を100回してもらう','まず報告と姿勢'),NG('様子を見る','すぐ伝える')]]]}
+];
+function noriCase(id){ const x=NORI_CASES.find(c=>c.id===id); if(!x) return finishAct(); state='act'; home(false); pic(null); bg('hosp'); bgm('heart'); F4miss=0; album('nori_'+id); let i=0;
+ const go=()=>{ if(i>=x.qs.length) return fin(); const [tt,q,opts]=x.qs[i++]; step4('👵 見極め:'+tt,q,opts,go); };
+ const fin=()=>{ tmStop(); pic(null); const ok=F4miss===0; if(ok) G.nori=(G.nori||0)+1; const v=addSt('care',ok?4:2), w=addSt('skill',ok?3:1);
+   talk([['nori',ok?pick(['…いい目をしてるね。ほら、ノリ印だよ。','顔を見て、先に動けた。それが看護さ。ノリ印、ひとつあげよう。','合格。…金髪の坊や、案外やるじゃないか。']):pick(['数字の前に、顔を見な。次はできるよ。','あわてなくていい。看護はね、目と手と、それから心だよ。'])],
+     ['sys',(ok?`👵 ノリ印をもらった!(${G.nori}個)\n`:'')+`思いやり +${v}、看護技術 +${w}`]],()=>{ home(true); pic(etoCard(ok?2:1)); label('👵 ノリさんの見極め',`ノリ印 ${G.nori}個`); finishAct(); }); };
+ talk([['sys','病院ボランティアの日。ノリさんが手まねきしている。'],['nori','坊や、ちょっと来な。見極めの練習だよ。']].concat(x.lines),go); }
+/* ノリさんの物語(時間割の4回) */
+function noriStory(n){ state='talk'; home(false); pic(null); bg('hosp'); bgm('heart'); album('nori_story'+n); const k=G.her;
+ const end=()=>{ home(true); pic(etoCard(2)); label('👵 ノリさんの物語'); finishAct(); };
+ if(n===1) return talk([['sys','5月。病院ボランティアの説明会。待合室には、たくさんの人が座っている。'],['sys','――そのとき。白髪まじりの小柄な女の人が、すっと立ち上がった。'],
+   ['nori','ちょっとごめんよ。'],['sys','その人は、待合室のすみのおじいさんのところへ。おじいさんは、今にも座席からずり落ちそうになっていた。'],
+   ['nori','大丈夫かい。…顔色が悪いね。ほら、横になろう。看護師さん、お願い!'],['eto','…オレ、ぜんぜん気づかなかったっす。','13'],
+   ['nori','ふふ。あたしは乗松典子。みんなノリさんって呼ぶ。ボランティアのまとめ役さ。…金髪の坊や、名前は?'],['eto','江藤っす!看護学校の1年っす!','05'],
+   ['nori','そうかい。じゃあ聞くよ。あたしは、なんで気づけたと思う?']],()=>choose([
+   ['ずっと、患者さんの顔を見ていたから',true,'ノリさん「そう。看護はね、目と手と、それから心だよ」'],['耳がいいから',false,'ノリさん「ちがうね。顔を見てたのさ」'],['たまたま',false,'ノリさん「たまたまじゃないよ。顔を見てたのさ」']],ok=>{ addSt('care',ok?4:2);
+   talk([['nori','また来な、坊や。見極めのコツ、教えてやるよ。'],['sys','👵 伝説の看護師「ノリさん」と出会った。\nこれから、病院でときどき「見極め」の練習をしてくれる。ノーミスで「ノリ印」がもらえる。']],end); },'👵 ノリさん'));
+ if(n===2) return talk([['sys','8月。ボランティアの休けい室。ノリさんが、麦茶を2つ持ってきた。'],['nori','暑いね。…坊や、あたしの新人のころの話、聞くかい?'],['eto','聞きたいっす!','06'],
+   ['nori','新人のとき、血圧計の数字ばっかり見てたんだ。数字はふつう。だから大丈夫だって思った。'],['nori','でもね、その患者さんの顔は、いつもとちがってた。先輩が気づいて、すぐ先生を呼んだ。…あとで聞いたら、危ないところだったって。'],
+   ['eto','……。','12'],['nori','それから決めたんだ。「数字の前に、顔を見な」ってね。'],['nori','坊や、あんたは人の顔をよく見てる。それは、教えてもできないことなんだよ。'],['eto','…オレ、もっと見るっす。顔も、数字も。','20']],()=>{ addSt('care',4); end(); });
+ if(n===3) return talk([['sys','12月。ボランティアの日。いつもの場所に、ノリさんがいない。'],['karui','江藤っち!ノリさん、かぜで休みだってよ。今日はお前がまとめ役だって!'],['eto','オ、オレっすか!?','13'],
+   ['sys','ボランティアのみんなが、江藤くんを見ている。']],()=>choose([
+   ['「まず手洗い。体調が悪い人は、今日は患者さんに会わないで」と伝える',true,'冬は感染症がはやる。ボランティアが病院にうつさないことが、いちばん大事'],
+   ['「とりあえず、みんな元気出していくっす!」とだけ言う',false,'元気も大事。でも、まず感染予防を伝える'],
+   ['ノリさんがいないので、今日は解散にする',false,'まとめ役をまかされた。できることをする']],ok=>{ addSt('care',ok?5:2);
+   talk([['sys','――次の週。'],['nori','聞いたよ、坊や。手洗いと体調の確認から始めたんだって?…あたしが言うことなんて、もうないね。'],['eto','ノリさんのまねしただけっす。','06'],['nori','まねできるのも、力のうちさ。…ありがとね。']],end); },'👵 ノリさんのいない日'));
+ const st=G.nori||0;
+ talk([['sys','3月。ボランティア最後の日。ノリさんが、病院の玄関で待っていた。'],['nori','坊や。1年、よく来たね。'],
+   ['nori',st>=8?`ノリ印、${st}個。…あたしの見極め、ほとんど全部合格だ。`:st>=3?`ノリ印、${st}個。まだまだだけど、目はよくなった。`:`ノリ印、${st}個。…ま、これからさ。`],
+   ['nori','最後に、ひとつだけ。看護はね、目と手と、それから心だよ。…それから、自分の体も大事にしな。'],
+   ['eto','…ノリさん。オレ、ノリさんみたいな看護師になるっす。','20'],['nori','ばか言うんじゃないよ。…あんたは、あんたの看護師になりな。'],
+   ['nori','行ってきな――江藤看護師。'],['sys','はじめて「江藤看護師」と呼ばれた。\n👵 ノリさんの物語、おしまい。']],()=>{ addSt('care',5); addSt('skill',3); end(); }); }
+
 /* ---------- 患者さんとの交流(2026-11-24 作り手の指定) ----------
    行動「🏥 病院ボランティア」で、入院中の患者さんを訪ねる。1人につき3回(ep 0〜2)。3回目で退院・お礼。
    1回の訪問:会話 → どう声をかける?(3択。VOLNOW と同じ形 [セリフ,点,解説]) → 病気やくすりの1問(ask4)。
@@ -1808,7 +2131,7 @@ function ptVisit(p,cont){ const s=ptG(), n=s[p.id]||0, ep=p.ep[n]; foe=p; home(f
      nextBtn(()=>{ foe=p; label(`📖 ${p.name}の病気とくすり`);
        ask4(ep[2],'(患者さんのことを、もっと知っておこう)','sys',ok=>{ const v=ok?addSt('med',3):0; say('sys',(ok?'⭕ 正解!':`❌ 正解は「${ep[2].a}」`)+(v?`\n病気とくすり +${v}`:''),null,ep[2].ex);
          nextBtn(()=>{ s[p.id]=n+1; PTREC[p.id]=Math.max(PTREC[p.id]||0,n+1); ptSave(); saveG();
-           if(n+1>=3){ foe=p; sfx('love'); album('pt_done_'+p.id); const k=G.her; addLove(k,3,3);
+           if(n+1>=3){ foe=p; sfx('love'); album('pt_done_'+p.id); const k=G.her; if(o[1]>=2) addLove(k,3,3); // ver1.11:最後の声かけが一番よいときだけ
              return talk([['sys',`${p.name}が退院した。\n🏥 患者さんの記録に「退院」と書きこまれた。`],
                [k,k==='yui'?`${p.name}、退院したんだね。…江藤くん、患者さんにすごく好かれてるって、看護師さんが言ってたよ。`:`${p.name}、退院したそうね。…あなたの声かけ、ちゃんと届いてたみたい。`,2]],()=>{ home(true); pic(etoCard(2)); label('🏥 病院ボランティア'); finishAct(); }); }
            if(cont){ home(false); pic(p.img); say('sys',`${p.name}を訪ねた。(${n+1}/3回)\n――それから数日後。また${p.name}の病室を訪ねた。`); label('🏥 病院ボランティア'); return nextBtn(cont); } // ver1.9:1回のボランティアで3回分を続けて
@@ -1959,7 +2282,8 @@ const ENDINGS=[
 ];
 function finalDay(){ G.t=Math.min(G.t,TURNS-1); state='talk'; home(false); hud();
  const after=()=>{ const pass=(G.exam2||0)>=6, k=G.her;
-  let id; if(G.lover) id=pass?`${k}_best`:`${k}_lover`; else if(!pass) id='ryunen'; else if(G.gai>=3) id='gai'; // ver1.9:ガイコツ先輩に会うのは解剖学(2問)と8月のクイズ(1問)だけなので、3問とも正解で else if(G.friend>=8) id='karui'; else if(G.st.body+G.st.med>=90||G.declined) id='white'; else id=`${k}_friend`;
+  let id; if(G.lover) id=pass?`${k}_best`:`${k}_lover`; else if(!pass) id='ryunen'; else if(G.gai>=5) id='gai'; else if(G.friend>=8) id='karui'; else if(G.st.body+G.st.med>=90||G.declined||(G.nori||0)>=10) id='white'; else id=`${k}_friend`;
+  // ver1.11:ガイコツ先輩は「学校の出来事」でも会えるので5問。ノリ印10個でも白衣の誓い。(ver1.9〜1.10はコメントが行の後ろを消していて、親友・白衣・友達エンドに届かなかった)
   ending(id); };
  if(G.lover) return chance(CHANCES[4],after);
  talk([['sys','3月。修了式の日。'],['eto','1年、あっという間だったっす。','12']],()=>chance(CHANCES[4],after));
