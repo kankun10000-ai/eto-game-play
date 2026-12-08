@@ -132,7 +132,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
    ・旧『ガンバレ！江藤くん』の4話は、この1年の中の行動・行事・イベントとして入っている(下の「旧『ガンバレ！江藤くん』の物語」)
    ・人物は切り取らない元の構図で、黒枠つきのカードに出す
    ===================================================================== */
-const VERSION='1.12';
+const VERSION='1.13';
 const $=id=>document.getElementById(id);
 const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -145,7 +145,7 @@ const HER={
 };
 const himg=(k,e)=>`heroines/${k}_${e||1}.jpg`; // 1ふつう 2笑顔 3照れ 4心配
 const WHO={eto:'江藤くん',saki:'サキ',yui:'ユイ',karui:'カルイ',gai:'ガイコツ先輩',anki:'アンキ',kibishi:'キビシ主任',donaru:'ドナル先生',yae:'ヤエさん',kizawa:'キザワ',mizuki:'ミズキ',honehara:'ホネハラ教授',miyabi:'ミヤビ先生',kouatsu:'コウアツ',hayakawa:'ハヤカワ先生',yakin:'ヤキン先輩',nori:'ノリさん',sys:null};
-const WHOIMG={yakin:'zako/Z30.jpg',karui:'chars/karui.jpg',gai:'chars/gai.jpg',anki:'chars/anki.jpg',kibishi:'chars/kibishi.jpg',donaru:'chars/donaru.jpg',yae:'chars/yae.jpg',kizawa:'chars/kizawa.jpg',mizuki:'chars/mizuki.jpg',honehara:'chars/honehara.jpg',miyabi:'zako/Z25.jpg',kouatsu:'zako/Z26.jpg'};
+const WHOIMG={yakin:'zako/Z30.jpg',karui:'chars/karui.jpg',gai:'chars/gai.jpg',anki:'chars/anki.jpg',kibishi:'chars/kibishi.jpg',donaru:'chars/donaru.jpg',yae:'chars/yae.jpg',kizawa:'chars/kizawa.jpg',mizuki:'chars/mizuki.jpg',honehara:'chars/honehara.jpg',nori:'chars/nori.jpg',miyabi:'zako/Z25.jpg',kouatsu:'zako/Z26.jpg'};
 const ST_NAME={body:'からだの知識',med:'病気とくすり',skill:'看護技術',care:'思いやり',hp:'体力',otoko:'男気'};
 /* 講義(ver1.8〜):lessons/*.js が LECT[単元] に入れる。講義のある単元は、単元テストに合格するまで、その単元にまつわる物語やイベントが進まない */
 const LECT=window.LECT||{};
@@ -1934,7 +1934,7 @@ function otokoRun(id){ const x=OTOKO.find(o=>o.id===id); if(!x) return finishAct
 /* ---------- ⑥伝説の看護師ノリさん(ver1.11〜、作り手の承認:AIの案) ----------
    乗松典子(のりまつ のりこ)、64歳。救急外来・病棟・訪問看護で40年働いた元看護師長。今は病院ボランティアのまとめ役。
    豪快でよく笑う。患者さんの前では静かでていねい。口ぐせ「看護はね、目と手と、それから心だよ」「数字の前に、顔を見な」。
-   恋愛要素なし(師匠の役)。絵はまだないので、セリフだけ(chars/nori.jpg を用意したら WHOIMG に足す)。
+   恋愛要素なし(師匠の役)。絵は chars/nori(1.13〜、作り手が Gemini で作成)。
    見極め(noriCase):患者さんのようすから「まず何を見る?何をする?」を2問。ノーミスで「ノリ印」(G.nori)。10個で白衣の誓いエンドの条件にもなる。
    ※観察・優先順位の内容はAIがまとめたもの。作り手の確認が必要 */
 const NORI_CASES=[
