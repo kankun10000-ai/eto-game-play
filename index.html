@@ -97,6 +97,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
 #pane.ride{grid-template-rows:2fr 1fr}
 #pane.ride button.pad{font-size:34px;background:#ffd43b;box-shadow:0 4px 0 #b08900}
 /* 記録(名鑑・図鑑・友達) */
+#note li b{color:#c2255c}
 #note .mkc{display:flex;gap:10px;margin-top:10px;padding:8px;background:#fff;border:3px solid #2a1a2e;border-radius:12px;font-size:13px;line-height:1.45}
 #note .mkc img{width:64px;height:84px;object-fit:contain;object-position:center bottom;border:2px solid #2a1a2e;border-radius:8px;background:linear-gradient(#fafafb,#d9dbe0 55%,#a9adb6);flex:none}
 #note .mkc b{font-size:15px}
@@ -117,6 +118,8 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
  </div>
  <div id="bottom"><div id="lbl"><span id="lblL"></span><span id="lblR"></span></div><div id="msg"></div><div id="pane"></div></div>
 </div>
+<!-- 講義(単元ごと。ver1.8〜)。本体より先に読みこむ。足すときは lessons/<単元>.js を作り、ここに1行足す -->
+<script src="lessons/cell.js"></script>
 <script>
 /* =====================================================================
    ときめき江藤くん(1年版) 設計書:docs/tokimeki_design.md
@@ -128,7 +131,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
    ・旧『ガンバレ！江藤くん』の4話は、この1年の中の行動・行事・イベントとして入っている(下の「旧『ガンバレ！江藤くん』の物語」)
    ・人物は切り取らない元の構図で、黒枠つきのカードに出す
    ===================================================================== */
-const VERSION='1.7';
+const VERSION='1.8';
 const $=id=>document.getElementById(id);
 const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -140,9 +143,11 @@ const HER={
  yui:{name:'春日ユイ',short:'ユイ',fy:'31%',need:'care',needName:'思いやり',theme:'遅すぎる夢なんてない',prof:'元保育士の社会人入学。小児看護師をめざす、おだやかなお姉さん(26歳)'}
 };
 const himg=(k,e)=>`heroines/${k}_${e||1}.jpg`; // 1ふつう 2笑顔 3照れ 4心配
-const WHO={eto:'江藤くん',saki:'サキ',yui:'ユイ',karui:'カルイ',gai:'ガイコツ先輩',anki:'アンキ',kibishi:'キビシ主任',donaru:'ドナル先生',yae:'ヤエさん',kizawa:'キザワ',mizuki:'ミズキ',honehara:'ホネハラ教授',miyabi:'ミヤビ先生',kouatsu:'コウアツ',sys:null};
-const WHOIMG={karui:'chars/karui.jpg',gai:'chars/gai.jpg',anki:'chars/anki.jpg',kibishi:'chars/kibishi.jpg',donaru:'chars/donaru.jpg',yae:'chars/yae.jpg',kizawa:'chars/kizawa.jpg',mizuki:'chars/mizuki.jpg',honehara:'chars/honehara.jpg',miyabi:'zako/Z25.jpg',kouatsu:'zako/Z26.jpg'};
-const ST_NAME={body:'からだの知識',med:'病気とくすり',skill:'看護技術',care:'思いやり',hp:'体力'};
+const WHO={eto:'江藤くん',saki:'サキ',yui:'ユイ',karui:'カルイ',gai:'ガイコツ先輩',anki:'アンキ',kibishi:'キビシ主任',donaru:'ドナル先生',yae:'ヤエさん',kizawa:'キザワ',mizuki:'ミズキ',honehara:'ホネハラ教授',miyabi:'ミヤビ先生',kouatsu:'コウアツ',hayakawa:'ハヤカワ先生',yakin:'ヤキン先輩',sys:null};
+const WHOIMG={yakin:'zako/Z30.jpg',karui:'chars/karui.jpg',gai:'chars/gai.jpg',anki:'chars/anki.jpg',kibishi:'chars/kibishi.jpg',donaru:'chars/donaru.jpg',yae:'chars/yae.jpg',kizawa:'chars/kizawa.jpg',mizuki:'chars/mizuki.jpg',honehara:'chars/honehara.jpg',miyabi:'zako/Z25.jpg',kouatsu:'zako/Z26.jpg'};
+const ST_NAME={body:'からだの知識',med:'病気とくすり',skill:'看護技術',care:'思いやり',hp:'体力',otoko:'男気'};
+/* 講義(ver1.8〜):lessons/*.js が LECT[単元] に入れる。講義のある単元は、単元テストに合格するまで、その単元にまつわる物語やイベントが進まない */
+const LECT=window.LECT||{};
 
 /* ---------- 1年のこよみ:t=0〜95(週w=t/2、前半・後半) ---------- */
 const TURNS=96;
@@ -159,7 +164,7 @@ function unitNow(t){ return UNIT_ORDER[mIdx(t)]; }
 
 /* ---------- 状態 ---------- */
 let G=null, state='title';
-function newGame(k){ return {her:k,t:0,st:{body:0,med:0,skill:0,care:0,hp:0},stress:0,money:3000,friend:0,gai:0,
+function newGame(k){ return {her:k,t:0,st:{body:0,med:0,skill:0,care:0,hp:0,otoko:0},lec:{},stress:0,money:3000,friend:0,gai:0,
  h:{saki:{love:0,trust:0,ch:0,last:-9},yui:{love:0,trust:0,ch:0,last:-9}},lover:false,declined:false,exam1:null,exam2:null,
  miss:[],cool:{},once:{},sick:false,actDone:false,fixDone:{}}; }
 let ENDS={}, ALBUM={};
@@ -516,12 +521,16 @@ function quiz(n,title,cb,asker,units,review){
  let pool=QB.filter(q=>!units||units.includes(q.u));
  let list=[]; if(review){ const m=pool.filter(q=>G.miss.includes(qKey(q))); list=shuffle(m).slice(0,n); }
  list=list.concat(shuffle(pool.filter(q=>!list.includes(q)))).slice(0,n);
+ quizOf(list,n,title,cb,asker);
+}
+/* 決まった問題 list から n 問(講義の確認問題・イベントの問題)。QB にない問題は、まちがえても まちがいノートに入れない */
+function quizOf(list,n,title,cb,asker){
  let i=0, ok=0, got=[];
  (function ask(){ if(i>=n||i>=list.length){ QNOW=null; return cb(ok,got); } const q=list[i++]; QNOW=q;
    say(asker||'sys',`【${i}/${Math.min(n,list.length)}】${q.q}`,asker==='saki'||asker==='yui'?1:null); label(title,`正解 ${ok}`);
    buttons(shuffle([q.a,...q.w]).map(t=>({t,f:b=>{ disableAll(); const good=t===q.a; [...$('pane').children].forEach(x=>{ if(x.textContent===q.a) x.classList.add('right'); });
      if(good){ ok++; got.push(q); sfx('ok'); G.miss=G.miss.filter(k=>k!==qKey(q)); say('sys','⭕ 正解!',null,q.ex); }
-     else { b.classList.add('wrong'); sfx('ng'); if(!G.miss.includes(qKey(q))) G.miss.push(qKey(q)); say('sys',`❌ 正解は「${q.a}」`,null,q.ex); }
+     else { b.classList.add('wrong'); sfx('ng'); if(!G.miss.includes(qKey(q))&&QB.includes(q)) G.miss.push(qKey(q)); say('sys',`❌ 正解は「${q.a}」`,null,q.ex); }
      nextBtn(ask); }})),2); })();
 }
 function choose(opts,cb,title){ CHOICE=opts; label(title||'どうする?'); buttons(shuffle(opts).map(o=>({t:o[0],f:b=>{ CHOICE=null; disableAll(); b.classList.add(o[1]?'right':'wrong'); sfx(o[1]?'ok':'ng'); say('sys',(o[1]?'⭕ ':'❌ ')+o[2]); nextBtn(()=>cb(o[1])); }})),1); }
@@ -533,13 +542,15 @@ function addSt(k,v){ const eff=G.stress>=80&&v>0?Math.ceil(v/2):v; G.st[k]=clamp
 /* ver1.5:好意は上がるほど上がりにくい(💗0で そのまま、💗45で半分、💗70で1/5ほど) */
 function addLove(k,v,tr){ const h=G.h[k]; if(v>0) v=Math.max(1,Math.round(v*Math.max(0.1,1-h.love/90))); h.love=clamp(h.love+v,0,100); if(tr) h.trust=clamp(h.trust+tr,0,100); if(v>0||tr>0){ sfx('love'); popTxt(`💗 ${v>=0?'+':''}${v}${tr?`  🤝 +${tr}`:''}`); } else if(v<0) popTxt(`💔 ${v}`); hud(); }
 function addStress(v){ G.stress=clamp(G.stress+v,0,100); hud(); }
+/* 講義の単元イベント(ver1.8〜):男気 o と信頼 tr が上がり、その合計の6割だけ💗が上がる */
+function heroUp(o,tr){ if(o) addSt('otoko',o); addLove(G.her,Math.round((o+tr)*0.6),tr); }
 
 /* ---------- ホーム画面:左に江藤くん、右にステータス ---------- */
 function sideBar(v,max,color){ return `<div class="bar"><i style="width:${Math.min(100,Math.round(v/max*100))}%;background:${color}"></i></div>`; }
 function faceIcon(k){ return `<div class="fc" style="background-image:url(${cutSrc(himg(k,1))});background-position:50% ${HER[k].fy}"></div>`; }
 function renderSide(){ if(!G) return; const s=G.st, h=H();
  $('side').innerHTML=`<h3>📅 ${monthNum(G.t)}月${wOf(G.t)%4+1}週${halfOf(G.t)?'後':'前'}<small>のこり${TURNS-G.t}</small></h3>`+
-  [['からだ','body','#4dabf7'],['くすり','med','#9775fa'],['看護技術','skill','#20c997'],['思いやり','care','#ff8fb8'],['体力','hp','#fab005']].map(([n,k,c])=>`<div class="r"><span>${n}</span>${sideBar(s[k],60,c)}<b>${s[k]}</b></div>`).join('')+
+  [['からだ','body','#4dabf7'],['くすり','med','#9775fa'],['看護技術','skill','#20c997'],['思いやり','care','#ff8fb8'],['体力','hp','#fab005'],['男気','otoko','#e8590c']].map(([n,k,c])=>`<div class="r"><span>${n}</span>${sideBar(s[k],60,c)}<b>${s[k]}</b></div>`).join('')+
   `<div class="r"><span>ストレス</span>${sideBar(G.stress,100,G.stress>=80?'#fa5252':'#adb5bd')}<b>${G.stress}</b></div>`+
   `<div class="money"><span>💴 ${G.money}円</span><span>📖 ${h.ch}/5章</span></div>`+
   `<div class="her">${faceIcon(G.her)}<div class="bars">${HN()} ${G.lover?'<span class="lover">💑恋人</span>':''} 💗${h.love} 🤝${h.trust}${sideBar(h.love,100,'#ff6b9a')}${sideBar(h.trust,100,'#4dabf7')}</div></div>`;
@@ -617,7 +628,7 @@ function menu(){
  label(`今月の授業:${uname}`,`のこり ${TURNS-G.t}`);
  const h=H();
  buttons([
-  {t:'📚 授業\nからだ・くすり',f:actClass},{t:'📖 自習\nまちがいの復習',f:actStudy},
+  {t:lecUnit()?`📚 講義\n${lecInfo()}`:'📚 授業\nからだ・くすり',f:actClass},{t:'📖 自習\nまちがいの復習',f:actStudy},
   {t:'💉 実技練習\n看護技術',f:actSkill},{t:'🏥 病院ボランティア\n患者さんと話す',f:actVol},
   {t:'🏃 部活\n体力',f:actJog},{t:'💴 バイト\nお金',f:actJob},
   {t:'🛌 休む\nストレス回復',f:actRest},{t:`💗 ${HN()}に会う`,cls:'pink',f:meet},
@@ -653,17 +664,41 @@ function monthSummary(){
  state='note'; home(false); pic(null); hud(); const h=H(), m=monthNum(G.t-1);
  say('sys',`${m}月が終わった。${G.t>=TURNS?'':'来月もがんばろう!'}`);
  $('note').innerHTML=`<h2>📅 ${m}月のまとめ</h2><div class="row">${faceIcon(G.her).replace('class="fc"','class="fc"')}<div style="flex:1">${HN()} ${G.lover?'💑恋人':''} 💗${h.love} 🤝${h.trust}<div class="bar"><i style="width:${h.love}%;background:#ff6b9a"></i></div><div class="bar" style="margin-top:3px"><i style="width:${h.trust}%;background:#4dabf7"></i></div></div></div>`+
-  `<ul><li>からだの知識 ${G.st.body} ・ 病気とくすり ${G.st.med}</li><li>看護技術 ${G.st.skill} ・ 思いやり ${G.st.care} ・ 体力 ${G.st.hp}</li><li>ストレス ${G.stress} ・ お金 ${G.money}円</li><li>${HN()}の物語 ${h.ch}/5章 ・ まちがいノート ${G.miss.length}問</li><li>思い出アルバム ${Object.keys(ALBUM).length}枚</li></ul>`+
+  `<ul><li>からだの知識 ${G.st.body} ・ 病気とくすり ${G.st.med}</li><li>看護技術 ${G.st.skill} ・ 思いやり ${G.st.care} ・ 体力 ${G.st.hp} ・ 男気 ${G.st.otoko||0}</li><li>ストレス ${G.stress} ・ お金 ${G.money}円</li><li>${HN()}の物語 ${h.ch}/5章 ・ まちがいノート ${G.miss.length}問</li><li>思い出アルバム ${Object.keys(ALBUM).length}枚</li></ul>`+
   `<p class="by">${G.t>=TURNS?'いよいよ修了式。':`来月の授業は「${unitNow(G.t)?UNIT_NAME[unitNow(G.t)]:'これまでのまとめ'}」。`}${!G.lover?`告白されるには、💗と🤝の両方と「${HER[G.her].needName}」が大事。`:'恋人になっても、進級試験に受かってこそ最高のエンド!'}</p>`;
  $('note').style.display='block'; label(`${m}月のまとめ`,'ここでやめても、つづきから遊べる');
  buttons([{t:'つぎの月へ ▶',cls:'main',f:()=>{ $('note').style.display='none'; turn(); }}]);
 }
 function askKarui(){ state='talk'; G.friend++; const h=H(), r=Math.round(confessRate()/10);
- const tips=[`${HN()}は「${HER[G.her].needName}」がある人に弱いらしいぜ。`,`3回くらい会わないと、気持ちが冷めちゃうかもな。`,`デートは💗がぐっと上がるけど、お金がいるぞ。`,`ストレスは80をこえると何やっても半分の効果だ。90で体調くずすぞ。`,`まちがえた問題は「自習」で復習できる。試験に出るぜ!`];
+ const tips=[`${HN()}は「${HER[G.her].needName}」がある人に弱いらしいぜ。`,`3回くらい会わないと、気持ちが冷めちゃうかもな。`,`デートは💗がぐっと上がるけど、お金がいるぞ。`,`ストレスは80をこえると何やっても半分の効果だ。90で体調くずすぞ。`,`まちがえた問題は「自習」で復習できる。試験に出るぜ!`,`講義で習ったことは、すぐ実習で試されるらしいぜ。そこで男気を見せたら、${HN()}の見る目も変わるかもな!`];
  talk([['karui',G.lover?`もう恋人なんだろ?うらやましいぜ!あとは進級試験だな。`:`${HN()}の今の脈ありメーターは…${r}割ってとこだな。`],['karui',pick(tips)]],()=>menu());
 }
 /* 行動 */
-function actClass(){ state='act'; const u=unitNow(G.t), units=u?[u]:learnedUnits(G.t); addStress(6);
+/* ---------- 講義(ver1.8〜) ----------
+   授業ボタンで、講義のある単元は「1回1節」進む(掛け合い → 要点カード → 確認問題3問中2問でクリア)。全節のあとは単元テスト。
+   今月の単元を終えていれば、前の月に終わらなかった講義の続き。どれも終わっていれば、これまでの授業(3問) */
+function lecDone(u){ const p=G.lec&&G.lec[u]; return !!(p&&p.test); }
+function lecOk(u){ return !u||!LECT[u]||lecDone(u); } // 講義の無い単元はいつでもOK
+function lecUnit(){ if(!G) return null; const u=unitNow(G.t); if(u&&LECT[u]&&!lecDone(u)) return u; return learnedUnits(G.t).find(x=>LECT[x]&&!lecDone(x))||null; }
+function lecInfo(){ const u=lecUnit(); if(!u) return ''; const L=LECT[u], s=(G.lec[u]||{s:0}).s; return s<L.sec.length?`${L.short} ${s+1}/${L.sec.length}節`:`${L.short} 単元テスト`; }
+function lecPts(c,i,n){ $('note').innerHTML=`<h2>📌 ${c.t}</h2><ul>${c.pts.map(x=>`<li>${x}</li>`).join('')}</ul><p class="by">要点 ${i}/${n}</p>`; $('note').style.display='block'; say('sys','要点をおさえよう。'); }
+function lecture(u){ state='act'; gx(); const L=LECT[u], p=G.lec[u]||(G.lec[u]={s:0,test:0}), sk=UNIT_ST[u]||'body';
+ home(false); pic(null); bg('school'); bgm('school'); addStress(5);
+ if(p.s>=L.sec.length) return lecTest(u);
+ const sec=L.sec[p.s], n=p.s+1, nn=L.sec.length; let ci=0;
+ const card=()=>{ $('note').style.display='none'; if(ci>=sec.cards.length) return check(); const c=sec.cards[ci++]; label(`📚 講義 ${L.short} ${n}/${nn}`,c.t); talk(c.talk,()=>{ lecPts(c,ci,sec.cards.length); next(card); }); };
+ const check=()=>{ const qs=sec.qs.map(s=>QB.find(q=>q.u===u&&q.q.includes(s))).filter(Boolean);
+  talk([[L.teacher,'では、確認問題です。3問中2問正解で、この節はクリアです。']],()=>quizOf(shuffle(qs),3,`✏ 確認問題 ${L.short} ${n}/${nn}`,ok=>{ const pass=ok>=2; if(pass) p.s++; const v=addSt(sk,pass?3+ok:1);
+   talk([[L.teacher,pass?`${ok}問正解。第${n}節はクリアです。`:`${ok}問…。この節は、次の講義でもう一度やりましょう。`],...(pass&&sec.word?[sec.word]:[])],()=>{
+    home(true); pic(etoCard(pass?2:4)); say('sys',`講義おわり。`+(pass?`第${n}節「${sec.t}」クリア!`:'次の講義で、同じ節をもう一度。')+`\n${ST_NAME[sk]} +${v}`+(pass&&p.s>=nn?`\n次の講義は「${L.short}」の単元テスト。`:'')); label('📚 講義'); finishAct(); }); },L.teacher)); };
+ say('sys',`📚 講義「${UNIT_NAME[u]}」\n第${n}節「${sec.t}」`+(n===1&&!p.seen?'\n\n講義で習ったことは、このあと実習や物語で試される。':'')); p.seen=1; label(`📚 講義 ${L.short} ${n}/${nn}`); next(card);
+}
+function lecTest(u){ const L=LECT[u], p=G.lec[u], n=L.test.n, need=L.test.pass, sk=UNIT_ST[u]||'body'; bgm('test'); label(`📝 単元テスト ${L.short}`);
+ talk([[L.teacher,`「${UNIT_NAME[u]}」の単元テストです。${n}問中${need}問で合格。`],['eto','講義で覚えたこと、ぜんぶ出しきるっす!','05']],()=>
+  quiz(n,`📝 単元テスト ${L.short}`,ok=>{ const pass=ok>=need; if(pass){ p.test=1; album('lt_'+u); } else addStress(5); const v=addSt(sk,pass?6:2);
+   home(true); pic(etoCard(pass?2:4)); say('sys',`${n}問中 ${ok}問 正解。`+(pass?`合格!\n${ST_NAME[sk]} +${v}\n🔓「${L.short}」で習ったことが試される出来事が、起こるかも…`:`不合格…。次の講義で、もう一度受けよう。`)); label('📝 単元テスト'); finishAct(); },L.teacher,[u])); }
+function actClass(){ const lu=lecUnit(); if(lu) return lecture(lu);
+ state='act'; const u=unitNow(G.t), units=u?[u]:learnedUnits(G.t); addStress(6);
  quiz(3,`📚 授業:${u?UNIT_NAME[u]:'まとめ'}`,(ok,got)=>{ let b=0,m=0; got.forEach(q=>{ if(UNIT_ST[q.u]==='med') m+=3; else b+=3; }); if(b) addSt('body',b); if(m) addSt('med',m);
    home(true); pic(etoCard(ok>=2?2:4)); say('sys',`授業おわり。3問中 ${ok}問 正解。`+(b?`\nからだの知識 +${b}`:'')+(m?`\n病気とくすり +${m}`:'')); label('📚 授業'); finishAct(); },null,units); }
 function actStudy(){ state='act'; addStress(4); const units=learnedUnits(G.t);
@@ -689,7 +724,7 @@ function actRest(){ state='act'; bg('pink'); addStress(-30); home(true); pic(eto
 
 /* ---------- 告白される確率 ---------- */
 function confessRate(){ const h=H(), need=G.st[HER[G.her].need];
- const r=(h.love-40)*1.2+(h.trust-30)*0.8+Math.min(15,Math.max(0,(need-15)/2))+h.ch*5-(G.stress>=80?10:0);
+ const r=(h.love-40)*1.2+(h.trust-30)*0.8+Math.min(15,Math.max(0,(need-15)/2))+Math.min(10,(G.st.otoko||0)/3)+h.ch*5-(G.stress>=80?10:0); // 男気は ver1.8〜(最大+10)
  return Math.round(clamp(r,0,95)); }
 const CHANCES=[{t:tOf(18,1),name:'夏祭り',bg:'summer'},{t:tOf(27,1),name:'学園祭の後夜祭',bg:'night'},{t:tOf(35,1),name:'クリスマス',bg:'winter'},{t:tOf(41,0),name:'バレンタイン',bg:'pink'},{t:tOf(47,1),name:'修了式のあと',bg:'night'}];
 function chance(c,done){ state='talk'; home(false); pic(null); bg(c.bg); const k=G.her, h=H(); h.last=G.t; album('ch_'+c.name); bgm('romance');
@@ -790,11 +825,12 @@ const TALKS={
  ]
 };
 function meet(){ const k=G.her, h=H(), often=G.t-h.last<=2&&G.t>0; h.last=G.t; state='talk'; home(false); bgm('heart');
- const c=CH[k][h.ch]; if(c&&c.ok()) return c.run(()=>{ h.ch++; album(`${k}_ch${h.ch}`); finishAct(); });
+ const c=CH[k][h.ch]; if(c&&c.ok()&&lecOk(c.lec)) return c.run(()=>{ h.ch++; album(`${k}_ch${h.ch}`); finishAct(); });
+ const wait=c&&c.ok()&&!lecOk(c.lec); // 講義(単元テスト)がまだで、物語が止まっている
  const t=TALKS[k][(G.t+h.ch)%TALKS[k].length]; bg('school');
  // ふだんの会話は💗を半分に、はずれは2倍に。続けて会いに行くと(会いすぎ)うれしさはさらに半分
  const o=t.o.map(x=>[x[0],x[1]>0?Math.ceil(x[1]/(often?4:2)):x[1]*2,...x.slice(2)]);
- say('sys',t.s+(often?'\n(前回も会ったばかり。今日は少し新鮮さがうすい…)':'')); pic(himg(k,1));
+ say('sys',t.s+(often?'\n(前回も会ったばかり。今日は少し新鮮さがうすい…)':'')+(wait?`\n💡 ${HN()}との話が、もう一歩深まりそう…。まずは講義で「${LECT[c.lec].short}」をおさえよう(単元テストに合格)。`:'')); pic(himg(k,1));
  next(()=>{ say(...t.q); chat3(k,o,()=>finishAct()); });
 }
 /* ---------- デート(ver1.5):行き先→会話→別れぎわの3回、4つから選ぶ。はずれると💔 ----------
@@ -858,7 +894,7 @@ function date(){ G.money-=3000; const k=G.her, h=H(); h.last=G.t; state='talk'; 
 /* ---------- ヒロインの物語(全5章) ---------- */
 const CH={
  saki:[
-  {ok:()=>H().love>=12&&wOf(G.t)>=1,run:done=>{ bg('lib'); bgm('heart');
+  {lec:'cell',ok:()=>H().love>=12&&wOf(G.t)>=1,run:done=>{ bg('lib'); bgm('heart'); // lec:この単元の講義(単元テスト)を終えるまで、この章は始まらない(ver1.8〜)
    talk([['sys','【サキ 第1章:出会い】\n放課後の図書室。'],['saki','…江藤くん。小テスト、わかってる?',1],['eto','…わかってないっす。','08'],['saki','しょうがないわね。私が問題を出すから、答えて。',1]],()=>
     quiz(3,'📖 サキの勉強会',ok=>{ addLove('saki',8,ok*6); addSt('body',ok*2); talk([['saki',ok>=2?`${ok}問正解。…やればできるじゃない。また教えてあげても、いいわよ。`:`${ok}問…。でも、最後まで逃げなかったのは、えらいと思う。`,ok>=2?2:1]],done); },'saki',learnedUnits(G.t))); }},
   {ok:()=>H().love>=25&&wOf(G.t)>=9,run:done=>{ bg('school'); bgm('heart');
@@ -881,7 +917,7 @@ const CH={
     quiz(4,'📖 サキと試験勉強',ok=>{ addSt('body',ok*2); addSt('med',ok); addLove('saki',8,ok*3); talk([['saki',ok>=3?'完ぺきね。…私たち、いいコンビかも。':'大丈夫。まちがえたところを覚えれば、それでいいの。満点じゃなくていいのよ。',ok>=3?2:3],['sys','サキの口から「満点じゃなくていい」という言葉が出た。']],done); },'saki',learnedUnits(G.t))); }}
  ],
  yui:[
-  {ok:()=>H().love>=12&&wOf(G.t)>=1,run:done=>{ bg('lib'); bgm('heart');
+  {lec:'cell',ok:()=>H().love>=12&&wOf(G.t)>=1,run:done=>{ bg('lib'); bgm('heart');
    talk([['sys','【ユイ 第1章:出会い】\n放課後の教室。ユイがひとりで残っている。'],['yui','江藤くん…。私、やっぱり勉強についていけないかも。',4],['eto','じゃあ、一緒に問題やるっす。オレが読むんで、ユイさんが答えてください。','06'],['yui','…うん、やってみる。',1]],()=>
     quiz(3,'📖 ユイと勉強',ok=>{ addLove('yui',8,ok*6); addSt('care',5); talk([['yui',ok>=2?`${ok}問も合ってた…!江藤くん、教えるの上手だね。`:`${ok}問…でも、ひとりよりずっと楽しかった。ありがとう。`,ok>=2?2:3]],done); },null,learnedUnits(G.t))); }},
   {ok:()=>H().love>=25&&wOf(G.t)>=9,run:done=>{ bg('park'); bgm('heart');
@@ -937,6 +973,8 @@ const OEV=[
    talk([['sys',ok?'江藤くんは最後まで走りきった!':'…途中でばててしまった。'],['donaru',ok?'よし!その体力が実習で生きるぞ!':'体力をつけろ!看護は体が資本だ!']],done); })},
  {id:'rain_umbrella',bgm:'romance',cd:8,ok:()=>G.t-H().last<=2,run:done=>talk([['sys','下校のとき、急に雨がふってきた。'],[G.her,G.her==='saki'?'…傘、ないの?しょうがないわね、入りなさいよ。':'江藤くん、傘ある?…入っていく?',3]],()=>{ addLove(G.her,5); done(); })}
 ];
+/* 講義の単元イベント(ver1.8〜):単元テストに合格すると起こるようになる。1回だけ、起こりやすい(w12) */
+Object.keys(LECT).forEach(u=>{ if(LECT[u].ev) OEV.push({id:'lec_'+u,once:true,cd:0,w:12,ok:()=>lecDone(u),run:done=>LECT[u].ev(done)}); });
 function rollOtherEvent(){ if(Math.random()>0.38) return null;
  const ok=OEV.filter(e=>!G.once[e.id]&&(G.t-(G.cool[e.id]??-99))>=(e.cd||8)&&e.ok()); if(!ok.length) return null;
  const bag=ok.flatMap(e=>Array(e.w||1).fill(e)); return pick(bag); } // w=起こりやすさ(ふつう1)
@@ -1171,6 +1209,7 @@ const TEACHER={id:'t1',name:'ハヤカワ先生',kind:'板書が速すぎる先�
       {q:'動物細胞には、ふつう見られないものは?',a:'葉緑体',w:['ミトコンドリア','核','細胞膜'],ex:'葉緑体・細胞壁・発達した液胞は植物細胞の特徴です。'},
       {q:'大きい順に正しく並んでいるものは?',a:'ヒトの赤血球 > 大腸菌 > ウイルス',w:['大腸菌 > ヒトの赤血球 > ウイルス','ウイルス > 大腸菌 > ヒトの赤血球','ヒトの赤血球 > ウイルス > 大腸菌'],ex:'ヒトの赤血球は約7〜8μm、大腸菌は約2〜3μm、ウイルスは約0.1μm以下(電子顕微鏡でないと見えない)。'},
       {q:'植物細胞と動物細胞の「両方にある」ものの組み合わせは?',a:'核・ミトコンドリア・細胞膜',w:['核・葉緑体・細胞壁','細胞壁・液胞・葉緑体','葉緑体・ミトコンドリア・細胞壁'],ex:'核・ミトコンドリア・細胞膜は真核細胞に共通。葉緑体と細胞壁は植物細胞の特徴です。'}]};
+WHOIMG.hayakawa=TEACHER.img; // 講義(ver1.8〜)では WHO の 'hayakawa' として話す。絵は仮
 const LINE3=[
  {z:'Z11',name:'テツヤ',kind:'徹夜明けの看護学生',topic:'消化管の順路',
   pre:[['eto','すんません、先にパン買わせてもらえないっすか。','01'],['foe','…徹夜明けで、頭が回らない…。食べ物がどこを通るか言えたら…ゆずる…。']],
@@ -1383,7 +1422,7 @@ function recSave(){ try{ localStorage.setItem('tk_dex',JSON.stringify(DEX)); loc
 function dexSeen(f){ DEX[f.n]=DEX[f.n]||{w:0,p:0}; recSave(); }
 function dexWin(f,perfect){ const d=DEX[f.n]=DEX[f.n]||{w:0,p:0}; d.w++; if(perfect) d.p=1; recSave(); }
 /* 1年のセーブ(G)に旧作の進み具合を足す。古いセーブにも足せるように、turn() のたびに呼ぶ */
-function gx(){ if(!G) return; if(!G.pt) G.pt={}; if(!G.road) G.road={b:[]}; if(!G.mt) G.mt={h:{},f:[],test:0}; if(!G.p4) G.p4={}; }
+function gx(){ if(!G) return; if(G.st.otoko==null) G.st.otoko=0; if(!G.lec) G.lec={}; if(!G.pt) G.pt={}; if(!G.road) G.road={b:[]}; if(!G.mt) G.mt={h:{},f:[],test:0}; if(!G.p4) G.p4={}; }
 /* 制限時間(setInterval。答えたら必ず tmStop) */
 let TM=null;
 function tmStop(){ if(TM){ clearInterval(TM); TM=null; } }
