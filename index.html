@@ -141,7 +141,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
    ・旧『ガンバレ！江藤くん』の4話は、この1年の中の行動・行事・イベントとして入っている(下の「旧『ガンバレ！江藤くん』の物語」)
    ・人物は切り取らない元の構図で、黒枠つきのカードに出す
    ===================================================================== */
-const VERSION='1.15.1';
+const VERSION='1.15.2';
 const $=id=>document.getElementById(id);
 const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -206,6 +206,7 @@ const FACE2CARD={'02':2,'06':2,'11':2,'15':2,'20':2,'07':3,'04':4,'08':4,'09':4,
 const cardOf=f=>/^c[1-4]$/.test(f||'')?+f[1]:(FACE2CARD[f]||1);
 const avatarOf=f=>/^c[1-4]$/.test(f||'')?{c1:'01',c2:'02',c3:'07',c4:'13'}[f]:(f||'01');
 function say(who,text,face,extra){
+ if(/ \+0(?!\d)/.test(text)) text=String(text).replace(/(からだの知識|病気とくすり|看護技術|思いやり|男気|体力) \+0(?!\d)(\(モテ度アップ!\))?/g,'').replace(/、(?=、|\n|$)/g,'').replace(/(^|\n)、/g,'$1').replace(/\n(?=\n|$)/g,''); // ver1.15.2 上がらなかった能力値の「+0」は出さない
  const m=$('msg'); m.style.display='block'; const name=who==='foe'?(foe&&foe.name):(WHO[who]||null);
  m.innerHTML=(who==='eto'?`<img class="pf" src="faces/${avatarOf(face)}.jpg" alt="">`:'')+(name?`<span class="who ${['eto','saki','yui','karui'].includes(who)?who:'etc'}">${name}</span><br>`:'')+text.replace(/\n/g,'<br>')+(extra?`<small>${extra}</small>`:'');
  m.scrollTop=0;
@@ -558,7 +559,13 @@ function choose(opts,cb,title){ CHOICE=opts; label(title||'どうする?'); butt
 /* ver1.5:選択肢の順番は毎回まぜる(「いつもいちばん下が正解」にならないように) */
 function chat3(k,opts,cb){ label(`${HER[k].short}と話す`); CHAT3=opts;
  buttons(shuffle(opts).map(o=>{ const need=o[3]||0, lock=G.st.care<need; return {t:(lock?`🔒(思いやり${need}) `:'')+o[0],dis:lock,f:()=>{ CHAT3=null; addLove(k,o[1],o[4]||0); say(...o[2]); label(o[1]>=10?'💗 いい感じ!':o[1]<0?'💔 …':'○'); cb(o[1]); }}; }),1); }
-function addSt(k,v){ const eff=v; G.st[k]=clamp(G.st[k]+eff,0,99); if(eff>0) popTxt(`${ST_NAME[k]} +${eff}`); hud(); return eff; }
+/* 能力値(ver1.15.2〜):上がる量は STK 倍で、高いほど上がりにくい(×(1-今の値/105))。端数は G.stf に持ち越す。
+   全問正解の人で、6月に40前後・秋に70〜80・3月に90台になる(5月で99になっていたのを直した) */
+const STK=0.35;
+function addSt(k,v){ const cur=G.st[k]||0; let eff;
+ if(v>0){ G.stf=G.stf||{}; const f=(G.stf[k]||0)+v*STK*Math.max(0.1,1-cur/105); eff=Math.min(99-cur,Math.floor(f)); G.stf[k]=f-Math.floor(f); G.st[k]=cur+eff; }
+ else { eff=v; G.st[k]=clamp(cur+v,0,99); }
+ if(eff>0) popTxt(`${ST_NAME[k]} +${eff}`); hud(); return eff; }
 /* ver1.5:好意は上がるほど上がりにくい(💗0で そのまま、💗45で半分、💗70で1/5ほど) */
 let RWMUL=1; // ご褒美の会話・デートは回数が多いので💗を控えめに(ver1.10)
 function addLove(k,v,tr){ const h=G.h[k]; if(v>0){ const x=v*Math.max(0.1,1-h.love/90); v=RWMUL<1?(x*RWMUL>=1?Math.round(x*RWMUL):(Math.random()<x*RWMUL?1:0)):Math.max(1,Math.round(x)); } /* ご褒美の時は1未満を確率で */ h.love=clamp(h.love+v,0,100); if(tr) h.trust=clamp(h.trust+tr,0,100); if(v>0||tr>0){ sfx('love'); popTxt(`💗 ${v>=0?'+':''}${v}${tr?`  🤝 +${tr}`:''}`); } else if(v<0) popTxt(`💔 ${v}`); hud(); }
