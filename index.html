@@ -121,6 +121,15 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
 <!-- 講義(単元ごと。ver1.8〜)。本体より先に読みこむ。足すときは lessons/<単元>.js を作り、ここに1行足す -->
 <script src="calendar.js"></script>
 <script src="lessons/cell.js"></script>
+<script src="lessons/bone.js"></script>
+<script src="lessons/heart.js"></script>
+<script src="lessons/drug.js"></script>
+<script src="lessons/resp.js"></script>
+<script src="lessons/dig.js"></script>
+<script src="lessons/kid.js"></script>
+<script src="lessons/imm.js"></script>
+<script src="lessons/nerve.js"></script>
+<script src="lessons/drug2.js"></script>
 <script>
 /* =====================================================================
    ときめき江藤くん(1年版) 設計書:docs/tokimeki_design.md
@@ -132,7 +141,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
    ・旧『ガンバレ！江藤くん』の4話は、この1年の中の行動・行事・イベントとして入っている(下の「旧『ガンバレ！江藤くん』の物語」)
    ・人物は切り取らない元の構図で、黒枠つきのカードに出す
    ===================================================================== */
-const VERSION='1.14';
+const VERSION='1.15';
 const $=id=>document.getElementById(id);
 const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -149,6 +158,11 @@ const WHOIMG={yakin:'zako/Z30.jpg',karui:'chars/karui.jpg',gai:'chars/gai.jpg',a
 const ST_NAME={body:'からだの知識',med:'病気とくすり',skill:'看護技術',care:'思いやり',hp:'体力',otoko:'男気'};
 /* 講義(ver1.8〜):lessons/*.js が LECT[単元] に入れる。講義のある単元は、単元テストに合格するまで、その単元にまつわる物語やイベントが進まない */
 const LECT=window.LECT||{};
+/* 新しい登場人物(ver1.15〜):lessons の cast と、男気イベントの町の人。img が無い人は、絵が届くまで名前だけ出す(前の人の絵を残さない) */
+const NOPIC=new Set();
+function addCast(c){ Object.entries(c||{}).forEach(([k,v])=>{ WHO[k]=v.name; if(v.img) WHOIMG[k]=v.img; else NOPIC.add(k); }); }
+Object.values(LECT).forEach(L=>addCast(L.cast));
+addCast({t_kid:{name:'男の子'},t_obaa:{name:'おばあさん'},t_tourist:{name:'旅行者'},t_univ:{name:'大学生'},t_man:{name:'男性'}});
 
 /* ---------- 1年のこよみ:t=0〜95(週w=t/2、前半・後半) ---------- */
 const TURNS=96;
@@ -196,6 +210,7 @@ function say(who,text,face,extra){
  m.innerHTML=(who==='eto'?`<img class="pf" src="faces/${avatarOf(face)}.jpg" alt="">`:'')+(name?`<span class="who ${['eto','saki','yui','karui'].includes(who)?who:'etc'}">${name}</span><br>`:'')+text.replace(/\n/g,'<br>')+(extra?`<small>${extra}</small>`:'');
  m.scrollTop=0;
  if(who==='foe'&&foe&&foe.img){ home(false); pic(foe.img); return; } // 旧作の人物(いま話している相手)
+ if(NOPIC.has(who)){ home(false); pic(null); return; }
  if(who==='saki'||who==='yui'||WHOIMG[who]) home(false);
  if(who==='saki'||who==='yui') pic(himg(who,face)); else if(WHOIMG[who]) pic(WHOIMG[who]);
  else if(who==='eto'&&(!curPic||curPic.includes('chars/eto_'))) pic(etoCard(cardOf(face)));
@@ -867,7 +882,7 @@ function unitEvent(e){ const key=lecKey(e.u,e.d), L=LECT[key], p=G.lec[key]||{};
    talk([['sys',ok>=2?'補習はおわった。…でも、実習の場面には、まにあわなかった。':'補習は、まだ続きそうだ…。'],['karui',`江藤っち、補習おつかれ。実習、いろいろあったんだぜ。${HN()}、ちょっとさびしそうだったな。`]],finishAct); },'hayakawa',[e.u],true)); }
  if(L&&L.ev){ bgm('event'); return L.ev(finishAct); }
  if(e.fix&&FIXN[e.fix]) return FIXN[e.fix]();
- runEv(OEV.find(x=>x.id===e.ev)); }
+ const x=OEV.find(o=>o.id===e.ev); if(!x) return finishAct(); runEv(x); }
 /* 総復習(3月):1=まちがいノートからカルイと/2=ハヤカワ先生の模擬試験 */
 function reviewDay(n){ state='act'; home(false); bg('lib'); bgm('test'); const units=learnedUnits(G.t);
  if(n===1) return talk([['karui','江藤っち、進級試験まであと少しだぜ。まちがいノート、いっしょにやっつけようぜ!'],['eto',`ノートに${G.miss.length}問あるっす…。やるっす!`,'05']],()=>
@@ -1149,7 +1164,7 @@ const OEV=[
  {id:'honehara_report',bgm:'comic',ok:()=>wOf(G.t)>=10,run:done=>talk([['honehara','ほっほっ。江藤くん、レポートの課題じゃ。この2問に答えてみなさい。']],()=>quiz(2,'📝 ホネハラ教授のレポート',ok=>{ addSt('body',ok*2); addSt('med',ok); talk([['honehara',ok===2?'見事じゃ。骨くんも感心しとるわい。':'ほっほっ、また来なさい。']],done); },'honehara',learnedUnits(G.t)))},
  {id:'donaru_run',bgm:'sports',ok:()=>wOf(G.t)>=2,run:done=>talk([['donaru','江藤!今日は特別に持久走だ!']],()=>{ const ok=(G.st.otoko||0)+(G.st.hp||0)>=10; if(ok) addSt('otoko',3);
    talk([['sys',ok?'江藤くんは最後まで走りきった!':'…途中でばててしまった。'],['donaru',ok?'よし!その体力が実習で生きるぞ!':'体力をつけろ!看護は体が資本だ!']],done); })},
- {id:'rain_umbrella',bgm:'romance',cd:8,ok:()=>G.t-H().last<=2,run:done=>talk([['sys','下校のとき、急に雨がふってきた。'],[G.her,G.her==='saki'?'…傘、ないの?しょうがないわね、入りなさいよ。':'江藤くん、傘ある?…入っていく?',3]],()=>{ addLove(G.her,5); done(); })}
+ {id:'rain_umbrella',bgm:'romance',cd:8,ok:()=>G.t-H().last<=2,run:done=>talk([['sys','下校のとき、急に雨がふってきた。'],[G.her,G.her==='saki'?'…傘、ないの?しょうがないわね、入りなさいよ。':'江藤くん、傘ある?…入っていく?',3]],()=>{ addLove(G.her,lecDone('nerve')?5:1); done(); })}
 ];
 /* ver1.9〜:ほかのキャラのイベントは、時間割(CAL の ev・uev)で決まったターンに起こる。ok・cd・w は使わない(ランダムには起こらない) */
 
@@ -1901,10 +1916,10 @@ const OTOKO=[
  {id:'o_stroller',t:'駅の階段とベビーカー',bg:'school',lines:[['sys','駅の階段の下。ベビーカーを前に、お母さんが困った顔で上を見ている。エレベーターは点検中だ。']],qs:[['どうする?',[
   ['「お手伝いしましょうか」と声をかけ、どこを持つか聞いてから運ぶ',true,'まず声をかけて、相手のやり方を聞く。赤ちゃんを乗せたままにするかも本人に確かめる'],['だまってベビーカーを持ち上げる',false,'いきなりさわると、びっくりさせてしまう。声をかけてから'],['見なかったことにする',false,'声をかけるだけでも、助けになる']]]],
   win:[['sys','「本当にありがとうございます!」赤ちゃんが、江藤くんの金髪をつかんで笑った。'],['eto','いてて…元気な赤ちゃんっす。','02']]},
- {id:'o_knee',t:'公園でころんだ子ども',bg:'park',lines:[['sys','公園。小さな男の子がころんで、ひざから血がにじんでいる。砂がついている。'],['foe','うわあああん!']],qs:[['まず、傷をどうする?',[
+ {id:'o_knee',t:'公園でころんだ子ども',bg:'park',lines:[['sys','公園。小さな男の子がころんで、ひざから血がにじんでいる。砂がついている。'],['t_kid','うわあああん!']],qs:[['まず、傷をどうする?',[
   ['水道の流水で、砂や汚れをよく洗い流す',true,'すり傷は、まず流水で汚れを落とすのが大事。そのあと清潔なガーゼなどでおおう'],['つばをつける',false,'口の中の菌が傷に入ってしまう'],['砂がついたまま、ばんそうこうを貼る',false,'汚れが残ると、化膿のもとになる']]]],
   win:[['sys','男の子は泣きやんで、「おにいちゃん、ありがとう!」と手をふった。'],['eto','強い子っす。','06']]},
- {id:'o_heat',t:'夏の歩道で',bg:'summer',lines:[['sys','真夏の昼。歩道のすみで、おばあさんが顔を赤くして、ぐったりしている。'],['foe','…なんだか…ふらふらして…。']],qs:[['まず、どうする?',[
+ {id:'o_heat',t:'夏の歩道で',bg:'summer',lines:[['sys','真夏の昼。歩道のすみで、おばあさんが顔を赤くして、ぐったりしている。'],['t_obaa','…なんだか…ふらふらして…。']],qs:[['まず、どうする?',[
   ['日かげや涼しい場所へ移し、首・わきの下・足の付け根を冷やす',true,'熱中症の手当ては、涼しい場所・体を冷やす・水分。太い血管が通るところを冷やす'],['日なたのベンチで、しばらく様子を見る',false,'暑い場所にいると悪化する。まず涼しい場所へ'],['熱いお茶を飲ませる',false,'体を冷やすのが先。飲めるなら、冷たい水や経口補水液を']]],
   ['呼びかけへの返事がおかしく、自分で水を飲めない。次は?',[
   ['すぐ119番通報し、冷やし続ける',true,'意識がおかしい・自分で飲めないときは重症のサイン。すぐ救急車を呼ぶ'],['無理に口へ水を流しこむ',false,'意識がはっきりしない人に飲ませると、むせて危険'],['少し休めば治るので、帰ってもらう',false,'重症のおそれ。ひとりにしない']]]],
@@ -1912,13 +1927,13 @@ const OTOKO=[
  {id:'o_nose',t:'鼻血の小学生',bg:'park',lines:[['sys','下校中の小学生が、鼻血を出して上を向いている。']],qs:[['どうする?',[
   ['座らせて少し前かがみにし、小鼻をつまんで押さえる',true,'鼻血の多くは、鼻の入口近くから出る。小鼻をつまんで10分ほど押さえる。前かがみで、血を飲みこまないように'],['上を向かせて、首のうしろをトントンたたく',false,'上を向くと血がのどに流れ、気持ち悪くなる。首をたたいても止まらない'],['ティッシュを奥まで、ぎゅうぎゅうにつめる',false,'奥までつめると傷つける。まず小鼻を押さえる']]]],
   win:[['sys','10分ほどで、鼻血は止まった。「止まった!ありがとう!」'],['eto','鼻血の止め方も、看護の勉強っす。','15']]},
- {id:'o_tourist',t:'道に迷った旅行者',bg:'school',lines:[['sys','駅前。地図を持った外国人の旅行者が、困った顔をしている。'],['foe','Excuse me… エキ、ドコ…デスカ?']],qs:[['どうする?',[
+ {id:'o_tourist',t:'道に迷った旅行者',bg:'school',lines:[['sys','駅前。地図を持った外国人の旅行者が、困った顔をしている。'],['t_tourist','Excuse me… エキ、ドコ…デスカ?']],qs:[['どうする?',[
   ['ゆっくり短い言葉と身ぶりで伝え、スマホの翻訳や地図も使う',true,'「やさしい日本語」と身ぶり、翻訳アプリ。病院でも同じ工夫が役に立つ'],['早口の日本語で、長く説明する',false,'早口や長い文は伝わりにくい'],['英語ができないので、走って逃げる',false,'言葉が完ぺきでなくても、伝える方法はある']]]],
   win:[['sys','「Thank you! アリガトウ!」旅行者は笑顔で駅へ向かった。'],['eto','サンキューっす!…今の、合ってるっすか?','06']]},
  {id:'o_cane',t:'白いつえの人',bg:'school',lines:[['sys','歩道が工事中。白いつえを持った人が、立ち止まって困っている。']],qs:[['どうする?',[
   ['「何かお手伝いしましょうか」と声をかけ、どうしてほしいか聞いてから案内する',true,'まず声をかける。案内するときは、ひじや肩を持ってもらい、半歩前を歩く。いきなり腕を引っぱらない'],['だまって腕をつかみ、引っぱって歩く',false,'いきなりさわると、こわい思いをさせる。声をかけ、相手のやり方を聞く'],['つえをとって、先に安全を確かめてあげる',false,'つえは目の代わり。勝手にとらない']]]],
   win:[['sys','「助かりました。声をかけてもらえると、本当に安心します」'],['eto','また会ったら、声かけるっす!','06']]},
- {id:'o_bike',t:'自転車でころんだ人',bg:'park',lines:[['sys','交差点。自転車でころんだ大学生が、頭を押さえて座りこんでいる。'],['foe','いてて…ちょっと、頭打ったかも…。']],qs:[['まず、どうする?',[
+ {id:'o_bike',t:'自転車でころんだ人',bg:'park',lines:[['sys','交差点。自転車でころんだ大学生が、頭を押さえて座りこんでいる。'],['t_univ','いてて…ちょっと、頭打ったかも…。']],qs:[['まず、どうする?',[
   ['安全な場所で座ったまま休んでもらい、名前や今日の日付を聞いて、受け答えを確かめる',true,'頭を打ったときは、意識・受け答え・吐き気・手足のしびれに注意。おかしいときはすぐ119番'],['「大丈夫っすよ!」と立たせて、自転車に乗ってもらう',false,'あとから具合が悪くなることもある。無理に動かさない'],['頭を強くゆさぶって、目をさまさせる',false,'ゆさぶってはいけない']]]],
   win:[['sys','受け答えはしっかりしていた。家族が迎えに来て、念のため病院へ行くことになった。'],['eto','頭を打ったら、その日は様子を見てくださいっす。','12']]},
  {id:'o_bee',t:'ハチに刺された人',bg:'park',lines:[['sys','ハイキングコースの入口。ハチに刺された男性が、「息が苦しい…体がかゆい…」と言っている。顔が赤く、はれてきた。']],qs:[['どうする?',[
@@ -1933,7 +1948,7 @@ const OTOKO=[
  {id:'o_choke',t:'のどにつまった!',bg:'school',lines:[['sys','フードコート。おじいさんが、のどを押さえて苦しそうにしている。声が出ない。せきもできない。']],qs:[['どうする?',[
   ['大声で人を呼んで119番をたのみ、背中の肩甲骨のあいだを、手のひらのつけねで強くたたく',true,'声が出ない・せきができないのは、のどがつまったサイン。119番と、背中をたたく手当て(背部叩打法)'],['水を飲ませて、流しこむ',false,'つまっているところに水を入れると、さらに危険'],['しばらく様子を見る',false,'数分で命にかかわる。すぐ動く']]]],
   win:[['sys','何回かたたくと、食べ物が出てきた。おじいさんが、大きく息を吸いこんだ。'],['eto','…よ、よかったっす…。','12']]},
- {id:'o_hypo',t:'ふるえる男性',bg:'school',lines:[['sys','駅のベンチ。男性が冷や汗をかいて、手がふるえている。'],['foe','…糖尿病の薬を飲んでいて…昼を食べそこねて…。']],qs:[['どうする?',[
+ {id:'o_hypo',t:'ふるえる男性',bg:'school',lines:[['sys','駅のベンチ。男性が冷や汗をかいて、手がふるえている。'],['t_man','…糖尿病の薬を飲んでいて…昼を食べそこねて…。']],qs:[['どうする?',[
   ['意識がはっきりしているので、ブドウ糖や砂糖入りのジュースをとってもらう',true,'低血糖のサイン。意識があり飲みこめるなら、ブドウ糖など。よくならない・意識がおかしいときは119番'],['水だけ飲んでもらう',false,'血糖を上げるには、糖分が必要'],['眠そうなので、そのまま寝かせておく',false,'低血糖が進むと意識を失う。すぐ糖分を']]]],
   win:[['sys','しばらくすると、ふるえがおさまった。「…助かった。いつもは持ち歩いてるんだが」'],['eto','カバンにブドウ糖、入れといてくださいっす。','12']]}
 ];

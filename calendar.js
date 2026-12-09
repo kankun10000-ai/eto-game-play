@@ -37,43 +37,43 @@
  /* 5月 骨と筋肉 */
  month(std('bone'),[
   [R,R,R],[{k:'nori',n:1},R,R],[F('解剖学の授業'),R,R],[R,R,R],
-  [R,R,R],[{k:'uev',u:'bone',fix:'体育祭'},R,R],[R,R,R],[R,R,R]]),
+  [R,R,R],[{k:'uev',u:'bone'},R,R],[F('体育祭'),R,R],[R,R,R]]),
  /* 6月 心臓と循環 */
  month(std('heart'),[
   [F('救命講習'),R,R],[R,R,R],[R,R,R],[R,R,R],
   [R,R,R],[{k:'uev',u:'heart',fix:'体育の持久走'},R],[R,R,R],[{k:'ch',n:2},R,R]]),
  /* 7月 くすりの基本(月の最後は前期試験) */
  month(std('drug',0,F('前期試験')),[
-  [F('通学路の交通事故'),R,R],[R,R,R],[R,R,R],[R,R,R],
-  [R,R,R],[{k:'uev',u:'drug',ev:'kouatsu_bp'},R,R],[R,R,R],[{k:'hday',n:1,nm:'夏休みの約束'},R,R]]),
+  [F('通学路の交通事故'),R,R],[R,R,R],[R,R,R],[EV('kouatsu_bp'),R,R],
+  [R,R,R],[{k:'uev',u:'drug'},R,R],[R,R,R],[{k:'hday',n:1,nm:'夏休みの約束'},R,R]]),
  /* 8月 夏休み(夏期補習) */
  month([{k:'mtest'},SUM,SUM,SUM,SUM,SUM,SUM,SUM],[
   [R,R,R],[EV('karui_gokon'),R,R],[R,R,R],[{k:'nori',n:2},R,R],
   [EV('anki_battle'),R,R],[F('夏祭り'),R,R],[{k:'hday',n:2,date:true,nm:'夏のデート'},R,R],[EV('gai_quiz','ガイコツ先輩の前期まとめ'),R,R]]),
  /* 9月 呼吸とガス交換 */
  month(std('resp'),[
-  [R,R,R],[R,R,R],[F('基礎看護実習'),R,R],[R,R,R],
-  [R,R,R],[{k:'uev',u:'resp',ev:'donaru_run',仮:true},R,R],[R,R,R],[EV('kizawa_rival'),R,R]]),
+  [R,R,R],[R,R,R],[F('基礎看護実習'),R,R],[EV('donaru_run'),R,R],
+  [R,R,R],[{k:'uev',u:'resp'},R,R],[R,R,R],[EV('kizawa_rival'),R,R]]),
  /* 10月 消化と吸収 */
  month(std('dig'),[
   [R,R,R],[R,R,R],[F('購買のやきそばパン'),R],[R,R,R],
-  [R,R,R],[{k:'uev',u:'dig',ev:'yae_soudan',仮:true},R,R],[{k:'ch',n:3},R,R],[F('学園祭'),R,R]]),
+  [EV('yae_soudan'),R,R],[{k:'uev',u:'dig'},R,R],[{k:'ch',n:3},R,R],[F('学園祭'),R,R]]),
  /* 11月 腎臓と体液・体温 */
  month(std('kid'),[
-  [R,R,R],[R,R,R],[R,R,R],[R,R,R],
-  [F('病院見学'),R,R],[{k:'uev',u:'kid',ev:'honehara_report',仮:true},R,R],[R,R,R],[EV('kibishi_test'),R,R]]),
+  [R,R,R],[R,R,R],[EV('honehara_report'),R,R],[R,R,R],
+  [F('病院見学'),R,R],[{k:'uev',u:'kid'},R,R],[R,R,R],[EV('kibishi_test'),R,R]]),
  /* 12月 免疫と感染(月の最後は後期中間試験) */
  month(std('imm',0,F('後期中間試験')),[
   [R,R,R],[R,R,R],[{k:'nori',n:3},R,R],[R,R,R],
-  [R,R,R],[{k:'uev',u:'imm',fix:'かぜの流行'},R,R],[{k:'ch',n:4},R,R],[F('クリスマス'),R,R]]),
+  [F('かぜの流行'),R,R],[{k:'uev',u:'imm'},R,R],[{k:'ch',n:4},R,R],[F('クリスマス'),R,R]]),
  /* 1月 神経とホルモン */
  month(std('nerve'),[
-  [{k:'hday',n:3,nm:'新年のあいさつ'},R,R],[R,R,R],[R,R,R],[R,R,R],
-  [R,R,R],[{k:'uev',u:'nerve',ev:'rain_umbrella',仮:true},R,R],[R,R,R],[EV('mizuki_help'),R,R]]),
+  [{k:'hday',n:3,nm:'新年のあいさつ'},R,R],[R,R,R],[R,R,R],[EV('rain_umbrella'),R,R],
+  [R,R,R],[{k:'uev',u:'nerve'},R,R],[R,R,R],[EV('mizuki_help'),R,R]]),
  /* 2月 くすり(まとめ) */
  month(std('drug',2),[
-  [{k:'road',boss:true},R,R],[R,R,R],[F('バレンタイン'),R,R],[R,R,R],
-  [R,R,R],[{k:'uev',u:'drug',d:2,ev:'miyabi_quiz',仮:true},R,R],[F('薬理学の特別講義'),R,R],[R,R,R]]),
+  [{k:'road',boss:true},R,R],[R,R,R],[F('バレンタイン'),R,R],[EV('miyabi_quiz'),R,R],
+  [R,R,R],[{k:'uev',u:'drug',d:2},R,R],[F('薬理学の特別講義'),R,R],[R,R,R]]),
  /* 3月 まとめ(進級試験・修了式) */
  month([MAT,{k:'review',n:1},{k:'review',n:2},MAT,F('進級試験'),MAT,MAT,MAT],[
   [{k:'ch',n:5},R,R],[R,R,R],[R,R,R],[EV('kibishi_test','実技の仕上げ(キビシ主任)'),R,R],
