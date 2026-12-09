@@ -6,7 +6,7 @@
    ===================================================================== */
 (window.LECT=window.LECT||{}).resp={
  short:'呼吸', teacher:'hayakawa',
- cast:{c_genzo:{name:'トクジロウさん'}},
+ cast:{c_genzo:{name:'トクジロウさん',img:'chars/ev_tokujiro.jpg'}},
  sec:[
   {t:'空気の通り道 ― 鼻から肺胞まで',
    cards:[

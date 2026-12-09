@@ -7,7 +7,7 @@
    ===================================================================== */
 (window.LECT=window.LECT||{}).nerve={
  short:'神経', teacher:'hayakawa',
- cast:{c_wagashi:{name:'和菓子屋のタチバナさん'}},
+ cast:{c_wagashi:{name:'和菓子屋のタチバナさん',img:'chars/ev_tachibana.jpg'}},
  sec:[
   {t:'神経系のつくり',
    cards:[

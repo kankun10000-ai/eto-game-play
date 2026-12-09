@@ -10,7 +10,7 @@
    ===================================================================== */
 (window.LECT=window.LECT||{}).imm={
  short:'免疫', teacher:'hayakawa',
- cast:{c_tomochika:{name:'トモチカさん'}},
+ cast:{c_tomochika:{name:'トモチカさん',img:'chars/ev_tomochika.jpg'}},
  sec:[
   {t:'白血球のなかまと自然免疫',
    cards:[

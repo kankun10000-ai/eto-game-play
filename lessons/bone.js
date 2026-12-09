@@ -6,7 +6,7 @@
    ===================================================================== */
 (window.LECT=window.LECT||{}).bone={
  short:'骨と筋肉', teacher:'hayakawa',
- cast:{c_takano:{name:'タカノさん'}},
+ cast:{c_takano:{name:'タカノさん',img:'chars/ev_takano.jpg'}},
  sec:[
   {t:'骨格のつくり',
    cards:[

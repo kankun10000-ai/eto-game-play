@@ -6,7 +6,7 @@
    ===================================================================== */
 (window.LECT=window.LECT||{}).drug2={
  short:'くすり(まとめ)', teacher:'miyabi',
- cast:{c_jii:{name:'江藤のじいちゃん'}},
+ cast:{c_jii:{name:'江藤のじいちゃん',img:'chars/ev_jii.jpg'}},
  sec:[
   {t:'飲み合わせ ― 食べ物・お酒・ほかの薬',
    cards:[

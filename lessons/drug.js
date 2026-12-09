@@ -6,7 +6,7 @@
    ===================================================================== */
 (window.LECT=window.LECT||{}).drug={
  short:'くすり', teacher:'hayakawa',
- cast:{c_takita:{name:'タキタさん'}},
+ cast:{c_takita:{name:'タキタさん',img:'chars/ev_takita.jpg'}},
  sec:[
   {t:'くすりの飲み方 ― 用法を読む',
    cards:[

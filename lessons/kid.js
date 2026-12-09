@@ -9,7 +9,7 @@
    ===================================================================== */
 (window.LECT=window.LECT||{}).kid={
  short:'腎臓', teacher:'hayakawa',
- cast:{c_umezu:{name:'ウメヅさん'}},
+ cast:{c_umezu:{name:'ウメヅさん',img:'chars/ev_umezu.jpg'}},
  sec:[
   {t:'腎臓のつくりと尿のでき方',
    cards:[

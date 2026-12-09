@@ -6,7 +6,7 @@
    ===================================================================== */
 (window.LECT=window.LECT||{}).dig={
  short:'消化', teacher:'hayakawa',
- cast:{c_sora:{name:'ソラ'}},
+ cast:{c_sora:{name:'ソラ',img:'chars/ev_sora.jpg'}},
  sec:[
   {t:'消化管の旅 ― 胃から大腸まで',
    cards:[
