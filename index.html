@@ -168,7 +168,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
    ・旧『ガンバレ！江藤くん』の4話は、この1年の中の行動・行事・イベントとして入っている(下の「旧『ガンバレ！江藤くん』の物語」)
    ・人物は切り取らない元の構図で、黒枠つきのカードに出す
    ===================================================================== */
-const VERSION='1.21';
+const VERSION='1.22';
 /* ver1.21 ホーム画面に置けるアプリ(PWA):sw.js がファイルを端末に保存し、電波がなくても遊べる(https か localhost のときだけ) */
 try{ if(typeof navigator!=='undefined'&&navigator.serviceWorker&&typeof location!=='undefined'&&/^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
 const $=id=>document.getElementById(id);
@@ -253,7 +253,11 @@ function disableAll(){ [...$('pane').children].forEach(b=>b.disabled=true); }
 function nextBtn(f){ setTimeout(()=>{ [...$('pane').children].filter(x=>x.textContent==='つぎへ ▶').forEach(x=>{ try{ x.remove(); }catch(e){} }); const b=document.createElement('button'); b.className='main'; b.style.gridColumn='1 / -1'; b.textContent='つぎへ ▶'; b.onclick=()=>{ if(b.disabled) return; b.disabled=true; sfx('click'); f(); }; const p=$('pane'); p.appendChild(b); p.scrollTop=p.scrollHeight; },300); } // 選択肢が多くても「つぎへ」が画面の外に出ないように
 function clearPane(){ [...$('pane').children].filter(x=>!/\b(right|wrong)\b/.test(x.className||'')).forEach(x=>{ try{ x.remove(); }catch(e){} }); }
 /* ver1.15.3 色つきの札で表示(💗=ピンク、能力値=青、💔=灰)。同時に出たら少しずつ下にずらす */
-function popTxt(t,kind){ const d=document.createElement('div'); d.className='pop'+(kind?' '+kind:''); d.textContent=t; const n=[...$('top').children].filter(x=>/\bpop\b/.test(x.className||'')).length; if(n) d.style.top=(34+n*13)+'%'; $('top').appendChild(d); setTimeout(()=>{ try{ d.remove(); }catch(e){} },2000); }
+/* ver1.22(作り手の指定):イラストの胸元あたり(絵の上から62%)に出す。絵が無いときは画面のまんなか */
+function popTxt(t,kind){ const d=document.createElement('div'); d.className='pop'+(kind?' '+kind:''); d.textContent=t; const n=[...$('top').children].filter(x=>/\bpop\b/.test(x.className||'')).length;
+ let y=null, x=null; try{ const p=$('pic'), tp=$('top'); if(p&&p.style.display!=='none'&&p.getBoundingClientRect){ const r=p.getBoundingClientRect(), r0=tp.getBoundingClientRect(); if(r.height>20){ y=r.top-r0.top+r.height*0.62; x=r.left-r0.left+r.width/2; } } }catch(e){}
+ if(y!=null){ d.style.top=(y-22+n*46)+'px'; d.style.left=x+'px'; } else if(n) d.style.top=(34+n*13)+'%';
+ $('top').appendChild(d); setTimeout(()=>{ try{ d.remove(); }catch(e){} },2000); }
 function hud(){ if(!G) return; $('hudL').textContent=`📅 ${when(G.t)}`; $('hudR').textContent=`のこり ${TURNS-G.t}`; if($('side').style.display==='flex') renderSide(); }
 
 /* ---------- 音:BGMも効果音も、すべてブラウザの中で合成した自作の曲(2026-11-23 作り手の指定で、素材の曲をやめた) ----------
