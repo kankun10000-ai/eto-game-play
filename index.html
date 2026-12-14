@@ -30,7 +30,8 @@ html,body{height:100%;overflow:hidden;background:#2a1a2e;font-family:"Hiragino M
 /* 江藤くんの独り言(ホーム画面で、立ち絵の下を右から左へ流れる) */
 #mono{position:absolute;left:3%;width:46%;bottom:4%;height:44px;overflow:hidden;background:#fff;border:3px solid #2a1a2e;border-radius:10px;display:none;z-index:2;box-shadow:0 4px 0 rgba(42,26,46,.25)}
 #mono::before{content:"💭";position:absolute;left:4px;top:50%;transform:translateY(-50%);z-index:1;font-size:16px;background:#fff;padding-right:2px}
-#mono span{position:absolute;top:50%;left:100%;white-space:nowrap;font-size:14px;font-weight:800;color:#2a1a2e;transform:translate(0,-50%);animation:mono 10s linear infinite}
+#mono span{position:absolute;top:50%;left:26px;right:4px;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:center;font-size:13px;font-weight:800;color:#2a1a2e;transform:translateY(-50%);animation:monoF 5s ease-in-out infinite}
+@keyframes monoF{0%{opacity:0;transform:translateY(-30%)}12%,85%{opacity:1;transform:translateY(-50%)}100%{opacity:0;transform:translateY(-60%)}}
 @keyframes mono{from{left:100%;transform:translate(0,-50%)}to{left:0;transform:translate(-100%,-50%)}}
 #pic.left.in{animation:pinL .35s}
 @keyframes pinL{from{opacity:0;transform:translateY(20px)}}
@@ -174,7 +175,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
    ・旧『ガンバレ！江藤くん』の4話は、この1年の中の行動・行事・イベントとして入っている(下の「旧『ガンバレ！江藤くん』の物語」)
    ・人物は切り取らない元の構図で、黒枠つきのカードに出す
    ===================================================================== */
-const VERSION='1.23';
+const VERSION='1.24';
 /* ver1.21 ホーム画面に置けるアプリ(PWA):sw.js がファイルを端末に保存し、電波がなくても遊べる(https か localhost のときだけ) */
 try{ if(typeof navigator!=='undefined'&&navigator.serviceWorker&&typeof location!=='undefined'&&/^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
 const $=id=>document.getElementById(id);
@@ -421,18 +422,18 @@ function renderSide(){ if(!G) return; const s=G.st, h=H();
   `<div class="her">${faceIcon(G.her)}<div class="bars">${HN()} ${G.lover?'<span class="lover">💑恋人</span>':''} 💗${h.love} 🤝${h.trust}${sideBar(h.love,100,'#ff6b9a')}${sideBar(h.trust,100,'#4dabf7')}</div></div>`;
 }
 /* 江藤くんの独り言:いまの状況(ストレス・試験・告白チャンス・ヒロイン・お金など)から1つえらぶ。右から左へ流れ、流れ終わると次の独り言に */
-const MONO_MONTH=['看護学校、思ったより女子が多いっす','骨って約200個もあるんすね…','胸骨圧迫は1分間に100〜120回っす','夏休み、何するかな…','あっついっす…熱中症に気をつけるっす',
- '息を吸うと横隔膜が下がるっす','学園祭、なにやるんすかね','原尿のグルコースは、ほぼ100%再吸収っす','手洗いは感染予防の基本っす','副交感神経は休むモードっす','くすりは水かぬるま湯で飲むっす','もうすぐ2年生…なれるかな'];
-const MONO_ANY=['左心室は壁が分厚いっす。覚えたっす','カルイ、また変なうわさ流してないっすかね','ガイコツ先輩、今日もどこかでカタカタしてそうっす','看護師になったら、まず母ちゃんの血圧はかるっす','購買のやきそばパン、今日は買えるかな'];
+/* 江藤くんの つぶやき(ver1.24 作り手の指定:流れる長いセリフ → 短いつぶやき。5秒ごとに入れかわる)。1つ11字くらいまで */
+const MONO_MONTH=['女子が多いっす…','骨、200個っす','心臓ドキドキっす','夏休み、まだっすか','あっついっす…','肺胞、ぶどうっす','学園祭っすね!','原尿170Lっす','手洗い・うがいっす','インスリン、下げ係','くすりは水で飲むっす','2年生、なれるかな'];
+const MONO_ANY=['ねむいっす…','腹へったっす','やきそばパン…','左心室、最強っす','今日もいくっす!','カルイ、うるさいっす','ノート、どこっす?','手洗いは30秒っす','脈は60〜100っす','圧迫は5cmっす','AED、こわくないっす','ガイコツ先輩…?','オレ、やればできる','母ちゃん、元気かな','バイク、洗いたいっす','雨、やむかな','単元テスト、こわい','予習、するっす…','ヘモグロビンは鉄っす','横隔膜、下がるっす','糸球体でろ過っす','シナプス、つながる','ノリさん、こわいっす','キビシ主任、見てる…','白衣、似合うっすか?','夜勤…いつかやるっす','患者さんの笑顔っす','フルネームで確認っす','ダブルチェックっす!','あと少し、がんばる','よし、気合いっす!','筋肉は裏切らないっす','水分補給、大事っす','ADMEっす。たぶん','ミトコンドリア!','寝る前にもう1問','復習は裏切らないっす','正解の音、好きっす','ハヤカワ先生、神っす','アンキに負けないっす','昼、何食うかな','かっこいい看護師に','2年生になるっす!','血圧は心臓の高さ','副交感は休むモード'];
 function monoLines(){ if(!G) return ['…']; const h=H(), n=HN(), t=G.t, out=[];
- const ex=Object.keys(FIX).map(Number).find(x=>x>=t&&x<=t+4&&/試験/.test(FIX_NAME[x]||'')); if(ex!==undefined) out.push(`もうすぐ${FIX_NAME[ex]}っす…自習しなきゃっす`,'まちがいノート、見直しとくっす');
- const ch=CHANCES.find(c=>c.t>=t&&c.t<=t+4); if(ch&&!G.lover) out.push(`${ch.name}、${n}さんと過ごせたらいいなっす…`);
- if(G.lover) out.push(`${n}のこと考えると、教科書が頭に入らないっす`,`今度の休み、${n}とどこ行こうかな…`);
- else if(h.love>=40) out.push(`${n}さん、最近よく笑ってくれるっす`);
- else if(h.love<10&&t>6) out.push(`${n}さんと、もっと話したいっす…`);
- if(G.miss.length>=5) out.push(`まちがいノートが${G.miss.length}問もたまってるっす…`);
+ const ex=Object.keys(FIX).map(Number).find(x=>x>=t&&x<=t+4&&/試験/.test(FIX_NAME[x]||'')); if(ex!==undefined) out.push('試験、近いっす…','ノート見直すっす');
+ const ch=CHANCES.find(c=>c.t>=t&&c.t<=t+4); if(ch&&!G.lover) out.push(`${ch.name}…!`);
+ if(G.lover) out.push(`${n}…へへ`,`${n}と帰りたい`);
+ else if(h.love>=40) out.push(`${n}さん、笑ったっす`);
+ else if(h.love<10&&t>6) out.push(`${n}さんと話したい`);
+ if(G.miss.length>=5) out.push(`ノート${G.miss.length}問…`);
  const base=[MONO_MONTH[mIdx(t)],...MONO_ANY];
- return out.length&&Math.random()<0.7?out:base; }
+ return out.length&&Math.random()<0.35?out:base; }
 let monoLast='';
 /* ---------- ver1.18 ホーム画面の「仲間のひとこと」(作り手の指定:ヒロインの下にカルイなどをランダムに出し、コメントを流す)
    ターンごとに1人えらぶ。セリフは役立つ話・ヒロインの好みのヒント(HINTS)。ヒントが流れたら「💗メモ」(G.memo)に記録 */
@@ -462,7 +463,7 @@ function buddyNext(){ const el=$('buddyT'); if(!el||!G||!BUD) return; const ls=B
  budLast=s; el.textContent=s; if(el.style) el.style.animationDuration=Math.max(7,s.length*0.42+4)+'s'; }
 try{ $('buddyT').addEventListener('animationiteration',buddyNext); }catch(e){}
 function monoNext(){ const el=$('monoT'); if(!el) return; let ls=monoLines(), s=pick(ls); if(ls.length>1&&s===monoLast) s=pick(ls.filter(x=>x!==monoLast)); monoLast=s;
- el.textContent=s; if(el.style) el.style.animationDuration=Math.max(7,s.length*0.45+4)+'s'; $('mono').dataset.t=String(G?G.t:''); }
+ el.textContent=s; $('mono').dataset.t=String(G?G.t:''); }
 try{ $('monoT').addEventListener('animationiteration',monoNext); }catch(e){}
 function home(on){ if(on) qmode(false); $('pic').classList.toggle('left',!!on); $('side').style.display=on?'flex':'none'; $('mono').style.display=on?'block':'none'; if(on){ renderSide(); if($('mono').dataset.t!==String(G&&G.t)) monoNext(); if($('buddy').dataset.t!==String(G&&G.t)) buddyPick(); } }
 
