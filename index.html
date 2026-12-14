@@ -30,16 +30,18 @@ html,body{height:100%;overflow:hidden;background:#2a1a2e;font-family:"Hiragino M
 /* 江藤くんの独り言(ホーム画面で、立ち絵の下を右から左へ流れる) */
 #mono{position:absolute;left:3%;width:46%;bottom:4%;height:44px;overflow:hidden;background:#fff;border:3px solid #2a1a2e;border-radius:10px;display:none;z-index:2;box-shadow:0 4px 0 rgba(42,26,46,.25)}
 #mono::before{content:"💭";position:absolute;left:4px;top:50%;transform:translateY(-50%);z-index:1;font-size:16px;background:#fff;padding-right:2px}
-#mono span{position:absolute;top:50%;left:26px;right:4px;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:center;font-size:13px;font-weight:800;color:#2a1a2e;transform:translateY(-50%);animation:monoF 5s ease-in-out infinite}
-@keyframes monoF{0%{opacity:0;transform:translateY(-30%)}12%,85%{opacity:1;transform:translateY(-50%)}100%{opacity:0;transform:translateY(-60%)}}
+#mono span{position:absolute;top:50%;left:26px;right:4px;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:center;font-size:13px;font-weight:800;color:#2a1a2e;transform:translateY(-50%);animation:monoF .5s ease-out}
+@keyframes monoF{from{opacity:0;transform:translateY(-20%)}}
+#side .hm{margin-top:4px;background:#fff0f6;border:2px solid #ff8fb8;border-radius:10px;padding:3px 6px;font-size:11px;line-height:1.3;color:#a61e4d;position:relative;animation:monoF .5s ease-out}
+#side .hm::before{content:'';position:absolute;left:22px;top:-7px;border:6px solid transparent;border-bottom-color:#ff8fb8;border-top:0}
 @keyframes mono{from{left:100%;transform:translate(0,-50%)}to{left:0;transform:translate(-100%,-50%)}}
 #pic.left.in{animation:pinL .35s}
 @keyframes pinL{from{opacity:0;transform:translateY(20px)}}
 #side{position:absolute;right:3%;top:40px;bottom:4%;width:47%;z-index:2;display:none;overflow:auto;background:rgba(255,255,255,.92);border:3px solid #2a1a2e;border-radius:12px;padding:7px 8px;font-size:12px;font-weight:800;color:#2a1a2e;box-shadow:0 4px 0 rgba(42,26,46,.25)}
 #side{flex-direction:column}
 #sideIn{flex:none}
-#buddy{margin-top:auto;display:flex;gap:6px;align-items:center;padding-top:6px;border-top:2px dotted #ff8fb8}
-#buddy .bfc{width:46px;height:46px;flex:none;border-radius:50%;border:2px solid #2a1a2e;background:#e9ecef no-repeat;background-size:150% auto;background-position:50% 15%}
+#buddy{margin-top:auto;display:flex;gap:6px;align-items:center;padding-top:3px;border-top:2px dotted #ff8fb8}
+#buddy .bfc{width:40px;height:40px;flex:none;border-radius:50%;border:2px solid #2a1a2e;background:#e9ecef no-repeat;background-size:150% auto;background-position:50% 15%}
 #buddy .bw{flex:1;min-width:0}
 #buddy .bn{font-size:10.5px;color:#7a3a5a}
 #buddy .bt{position:relative;height:24px;overflow:hidden;background:#fff6fa;border:2px solid #2a1a2e;border-radius:8px}
@@ -175,7 +177,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
    ・旧『ガンバレ！江藤くん』の4話は、この1年の中の行動・行事・イベントとして入っている(下の「旧『ガンバレ！江藤くん』の物語」)
    ・人物は切り取らない元の構図で、黒枠つきのカードに出す
    ===================================================================== */
-const VERSION='1.24';
+const VERSION='1.25';
 /* ver1.21 ホーム画面に置けるアプリ(PWA):sw.js がファイルを端末に保存し、電波がなくても遊べる(https か localhost のときだけ) */
 try{ if(typeof navigator!=='undefined'&&navigator.serviceWorker&&typeof location!=='undefined'&&/^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
 const $=id=>document.getElementById(id);
@@ -419,7 +421,7 @@ function renderSide(){ if(!G) return; const s=G.st, h=H();
  $('sideIn').innerHTML=`<h3>📅 ${monthNum(G.t)}月${wOf(G.t)%4+1}週${halfOf(G.t)?'後':'前'}<small>のこり${TURNS-G.t}</small></h3>`+
   [['からだ','body','#4dabf7'],['くすり','med','#9775fa'],['看護技術','skill','#20c997'],['思いやり','care','#ff8fb8'],['男気','otoko','#e8590c']].map(([n,k,c])=>`<div class="r"><span>${n}</span>${sideBar(s[k],60,c)}<b>${s[k]}</b></div>`).join('')+
   `<div class="money"><span>📖 ${h.ch}/5章</span><span>📝 ノート${G.miss.length}</span></div>`+
-  `<div class="her">${faceIcon(G.her)}<div class="bars">${HN()} ${G.lover?'<span class="lover">💑恋人</span>':''} 💗${h.love} 🤝${h.trust}${sideBar(h.love,100,'#ff6b9a')}${sideBar(h.trust,100,'#4dabf7')}</div></div>`;
+  `<div class="her">${faceIcon(G.her)}<div class="bars">${HN()} ${G.lover?'<span class="lover">💑恋人</span>':''} 💗${h.love} 🤝${h.trust}${sideBar(h.love,100,'#ff6b9a')}${sideBar(h.trust,100,'#4dabf7')}</div></div>`+(HMON?`<div class="hm">${HMON}</div>`:'');
 }
 /* 江藤くんの独り言:いまの状況(ストレス・試験・告白チャンス・ヒロイン・お金など)から1つえらぶ。右から左へ流れ、流れ終わると次の独り言に */
 /* 江藤くんの つぶやき(ver1.24 作り手の指定:流れる長いセリフ → 短いつぶやき。5秒ごとに入れかわる)。1つ11字くらいまで */
@@ -462,10 +464,29 @@ function buddyNext(){ const el=$('buddyT'); if(!el||!G||!BUD) return; const ls=B
  if(s==='hint'){ const hs=HINTS[G.her], m=G.memo=G.memo||[]; const nw=hs.filter(x=>!m.includes(x)), h=pick(nw.length?nw:hs); if(!m.includes(h)){ m.push(h); saveG(); } s=`そういえば${HN()}って、${h}らしいよ(💗メモに書いた)`; }
  budLast=s; el.textContent=s; if(el.style) el.style.animationDuration=Math.max(7,s.length*0.42+4)+'s'; }
 try{ $('buddyT').addEventListener('animationiteration',buddyNext); }catch(e){}
-function monoNext(){ const el=$('monoT'); if(!el) return; let ls=monoLines(), s=pick(ls); if(ls.length>1&&s===monoLast) s=pick(ls.filter(x=>x!==monoLast)); monoLast=s;
+/* ver1.25 ヒロインのつぶやき(作り手の指定:場面ごとに固定。好感度のヒントも)。ステータス枠のヒロインの下に出る。
+   好みのつぶやき(HER_MONO の i 番目 = HINTS の i 番目)を聞くと 💗メモに書く。ほかは💗の段階・試験・告白チャンス・足りない能力のヒント */
+const HER_MONO={
+ saki:{hint:['いちごミルク…飲みたいな','勝負なら、負けないわよ','完璧なんかじゃ、ないのに…','刺激伝導系って、きれいよね','夜ふかしは記憶の敵よ','人体のふしぎ展、行きたいな','気をつかわれすぎるの、苦手','点数をつけられるのは、いや'],
+  love:['…江藤くん?まだよく知らない','あの人、意外とまじめなのかも','江藤くん、今日も来るかな','…江藤くんのこと、考えてた'],lover:['…今度の休み、空いてる?','となりにいると、落ちつくの'],
+  exam:'試験前は集中。…話しかけないで',chance:n=>`${n}…誘ってくれたら、考える`,need:'知識のある人は、尊敬する',otoko:'いざというとき動ける人、いいわね',reward:'ノーミスの日のあなた、見てみたい'},
+ yui:{hint:['年上あつかいは、ちょっと…','今は看護学生なんだから','ウサギ、ふわふわ…さわりたい','おにぎり持って、ピクニック','お菓子は甘さひかえめが一番','わからないとこは、自分で考えたい','絶叫マシンは、むりかも…','疲れても笑顔、笑顔!'],
+  love:['江藤くんって、元気な子だね','江藤くん、やさしいとこあるな','江藤くんと話すと、楽しい','江藤くんのこと、気になる…'],lover:['次は、どこに行こうかな','江藤くんといると、時間が早いね'],
+  exam:'試験、いっしょにがんばろ',chance:n=>`${n}、だれと行こうかな…`,need:'人の気持ちがわかる人、いいな',otoko:'困ってる人を助ける人、すてき',reward:'ノーミスの日は、話しかけてみようかな'}
+};
+let HMON='';
+function herMonoPick(){ if(!G) return; const k=G.her, M=HER_MONO[k]; if(!M) return; const h=H(), t=G.t, out=[];
+ const ex=Object.keys(FIX).map(Number).find(x=>x>=t&&x<=t+4&&/試験/.test(FIX_NAME[x]||'')); if(ex!==undefined) out.push([M.exam]);
+ const ch=CHANCES.find(c=>c.t>=t&&c.t<=t+4); if(ch&&!G.lover) out.push([M.chance(ch.name)]);
+ out.push([G.lover?pick(M.lover):M.love[Math.min(3,Math.floor(h.love/25))]]);
+ if((G.st[HER[k].need]||0)<40) out.push([M.need]); if((G.st.otoko||0)<30) out.push([M.otoko]); if(!G.rw||G.rw<3) out.push([M.reward]);
+ const hi=Math.floor(Math.random()*M.hint.length); out.push([M.hint[hi],hi],[M.hint[(hi+3)%M.hint.length],(hi+3)%M.hint.length]); // 好みのヒントは多めに
+ let c=pick(out); if(out.length>1&&c[0]===HMON) c=pick(out.filter(x=>x[0]!==HMON)); HMON=c[0];
+ if(c[1]!=null){ const m=G.memo=G.memo||[], hs=HINTS[k][c[1]]; if(hs&&!m.includes(hs)){ m.push(hs); saveG(); } } }
+function monoNext(){ const el=$('monoT'); if(!el) return; if(el.style){ el.style.animation='none'; void el.offsetWidth; el.style.animation=''; } let ls=monoLines(), s=pick(ls); if(ls.length>1&&s===monoLast) s=pick(ls.filter(x=>x!==monoLast)); monoLast=s;
  el.textContent=s; $('mono').dataset.t=String(G?G.t:''); }
-try{ $('monoT').addEventListener('animationiteration',monoNext); }catch(e){}
-function home(on){ if(on) qmode(false); $('pic').classList.toggle('left',!!on); $('side').style.display=on?'flex':'none'; $('mono').style.display=on?'block':'none'; if(on){ renderSide(); if($('mono').dataset.t!==String(G&&G.t)) monoNext(); if($('buddy').dataset.t!==String(G&&G.t)) buddyPick(); } }
+// ver1.25 つぶやきは場面ごとに固定(home(true) のたびに1つえらぶ。流れて入れかわるのはやめた)
+function home(on){ if(on) qmode(false); $('pic').classList.toggle('left',!!on); $('side').style.display=on?'flex':'none'; $('mono').style.display=on?'block':'none'; if(on){ herMonoPick(); renderSide(); monoNext(); if($('buddy').dataset.t!==String(G&&G.t)) buddyPick(); } }
 
 /* ---------- タイトルとヒロイン選択 ---------- */
 function title(){ qmode(false);
