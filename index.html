@@ -12,7 +12,13 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{height:100%;overflow:hidden;background:#2a1a2e;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;color:#2a1a2e}
-#app{height:100vh;height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:#fff}
+#app{height:100vh;height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:#fff;position:relative}
+/* ver1.23 講義・問題のとき(#app.qm):イラストを左に寄せ、セリフを上の画面の右に。下の画面は選択肢だけになり、ボタンが大きくなる */
+#app.qm #pic{left:2%;top:38px;bottom:auto;transform:none;height:calc(100% - 46px);max-width:44%}
+#app.qm #pic.in{animation:pinL .35s}
+#app.qm #msg{position:absolute;top:38px;bottom:calc(50% + 6px);left:47%;right:2%;max-height:none;z-index:6;font-size:16px;box-shadow:0 4px 0 rgba(42,26,46,.25)}
+#app.qm.np #msg{left:2%}
+#app.qm #pane .b{font-size:17px}
 #top{flex:5;min-height:0;position:relative;overflow:hidden}
 #bg{position:absolute;inset:0;background:linear-gradient(#ffd1e3,#fff3f8);transition:background .4s}
 #pic{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);height:82%;max-width:88%;aspect-ratio:2/3.2;display:none}
@@ -168,7 +174,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
    ・旧『ガンバレ！江藤くん』の4話は、この1年の中の行動・行事・イベントとして入っている(下の「旧『ガンバレ！江藤くん』の物語」)
    ・人物は切り取らない元の構図で、黒枠つきのカードに出す
    ===================================================================== */
-const VERSION='1.22';
+const VERSION='1.23';
 /* ver1.21 ホーム画面に置けるアプリ(PWA):sw.js がファイルを端末に保存し、電波がなくても遊べる(https か localhost のときだけ) */
 try{ if(typeof navigator!=='undefined'&&navigator.serviceWorker&&typeof location!=='undefined'&&/^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
 const $=id=>document.getElementById(id);
@@ -222,13 +228,14 @@ function album(id){ if(!ALBUM[id]){ ALBUM[id]=1; try{ localStorage.setItem('tk_a
 const H=()=>G.h[G.her], HN=()=>HER[G.her].short;
 
 /* ---------- 画面の部品 ---------- */
+function qmode(on){ try{ const a=$('app'); if(a&&a.classList) a.classList.toggle('qm',!!on); }catch(e){} }
 function label(l,r){ $('lblL').textContent=l; $('lblR').textContent=r||''; }
 /* 背景:Apple Image Playground で作った絵(bg/*.webp)。読みこめないときは下の色が見える */
 const BGIMG=['school','lib','park','night','pink','hall','room','winter','summer','hosp'];
 function bg(kind){ if(!BGIMG.includes(kind)) kind='pink'; const g={school:'linear-gradient(#cfe8ff,#f4f9ff)',lib:'linear-gradient(#e9d8c4,#fbf3e8)',park:'linear-gradient(#bfe9ff 0 55%,#9bd67f 55%)',night:'linear-gradient(#2b1b4e,#a35d9e)',pink:'linear-gradient(#ffd1e3,#fff3f8)',hall:'linear-gradient(#ffe8a3,#fff8e0)',room:'linear-gradient(#d3f9d8,#f4fff6)',winter:'linear-gradient(#dbe4ff,#f8f9ff)',summer:'linear-gradient(#ffd8a8 0 50%,#ffe066 50%)',hosp:'linear-gradient(#e3fafc,#f8f9fa)'}[kind]; $('bg').style.background=`linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)),url(bg/${kind}.webp) center/cover no-repeat,${g}`; }
 let curPic='';
 const cutSrc=s=>s.replace(/\.jpg$/,'.webp');
-function pic(src){ const p=$('pic'); if(!src){ p.style.display='none'; curPic=''; return; } if(src!==curPic){ const im=p.querySelector('img'); im.onerror=()=>{ im.onerror=null; im.src=src; }; im.src=cutSrc(src); p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); curPic=src; } p.style.display='block'; }
+function pic(src){ const p=$('pic'); try{ const a=$('app'); if(a&&a.classList) a.classList.toggle('np',!src); }catch(e){} if(!src){ p.style.display='none'; curPic=''; return; } if(src!==curPic){ const im=p.querySelector('img'); im.onerror=()=>{ im.onerror=null; im.src=src; }; im.src=cutSrc(src); p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); curPic=src; } p.style.display='block'; }
 /* 江藤くんの立ち絵(1ふつう 2笑顔 3照れ 4困り)。セリフの顔番号から近いものをえらぶ。'c1'〜'c4' で直接指定 */
 const etoCard=e=>`chars/eto_${e}.jpg`;
 const FACE2CARD={'02':2,'06':2,'11':2,'15':2,'20':2,'07':3,'04':4,'08':4,'09':4,'13':4,'16':4,'17':4};
@@ -374,7 +381,7 @@ function quiz(n,title,cb,asker,units,review){
  quizOf(list,n,title,cb,asker);
 }
 /* 決まった問題 list から n 問(講義の確認問題・イベントの問題)。QB にない問題は、まちがえても まちがいノートに入れない */
-function quizOf(list,n,title,cb,asker){
+function quizOf(list,n,title,cb,asker){ qmode(true);
  let i=0, ok=0, got=[];
  (function ask(){ if(i>=n||i>=list.length){ QNOW=null; return cb(ok,got); } const q=list[i++]; QNOW=q; const again=srIsDue(q);
    say(asker||'sys',`【${i}/${Math.min(n,list.length)}】${again?'🔁 ':''}${q.q}`,asker==='saki'||asker==='yui'?1:null); label(title,`正解 ${ok}`);
@@ -457,10 +464,10 @@ try{ $('buddyT').addEventListener('animationiteration',buddyNext); }catch(e){}
 function monoNext(){ const el=$('monoT'); if(!el) return; let ls=monoLines(), s=pick(ls); if(ls.length>1&&s===monoLast) s=pick(ls.filter(x=>x!==monoLast)); monoLast=s;
  el.textContent=s; if(el.style) el.style.animationDuration=Math.max(7,s.length*0.45+4)+'s'; $('mono').dataset.t=String(G?G.t:''); }
 try{ $('monoT').addEventListener('animationiteration',monoNext); }catch(e){}
-function home(on){ $('pic').classList.toggle('left',!!on); $('side').style.display=on?'flex':'none'; $('mono').style.display=on?'block':'none'; if(on){ renderSide(); if($('mono').dataset.t!==String(G&&G.t)) monoNext(); if($('buddy').dataset.t!==String(G&&G.t)) buddyPick(); } }
+function home(on){ if(on) qmode(false); $('pic').classList.toggle('left',!!on); $('side').style.display=on?'flex':'none'; $('mono').style.display=on?'block':'none'; if(on){ renderSide(); if($('mono').dataset.t!==String(G&&G.t)) monoNext(); if($('buddy').dataset.t!==String(G&&G.t)) buddyPick(); } }
 
 /* ---------- タイトルとヒロイン選択 ---------- */
-function title(){
+function title(){ qmode(false);
  state='title'; bgm('title'); home(false); $('title').style.display='flex'; $('msg').style.display='none'; $('note').style.display='none'; pic(null); $('snd').textContent=AU.on?'🔊':'🔇';
  document.title=`ときめき江藤くん ver${VERSION}`;
  $('title').innerHTML=`<h1><em>ときめき</em><br>江藤くん</h1><p>看護学校の1年間 ver${VERSION}<br><small>ガンバレ！江藤くん 最強ナース烈伝</small></p><div class="duo"><img src="${cutSrc(himg('saki',2))}" alt=""><img src="${cutSrc(himg('yui',2))}" alt=""></div><div class="credit">音楽:オリジナル(ゲームの中で合成)</div>`;
@@ -640,7 +647,7 @@ function reward(e,perfect){ const k=G.her, h=H(); G.rw=(G.rw||0)+1; h.last=G.t; 
  say('sys',`${head}\n${HN()}が声をかけてきた。(デートまで あと${RW_DATE-G.rp%RW_DATE}ポイント)`); pic(himg(k,2));
  next(()=>{ say(k,REWARD_INTRO[k][kind],2); next(()=>{ bg('school'); say('sys',t.s); pic(himg(k,1)); next(()=>{ say(...t.q); chat3(k,o,()=>finishAct()); }); }); }); }
 /* 場面のおわり:つぎへ ▶ で次の場面(またはターンのおわり)へ */
-function finishAct(){ RWMUL=1; saveG(); clearPane(); const f=STEP_DONE; STEP_DONE=null; nextBtn(f||endTurn); }
+function finishAct(){ qmode(false); RWMUL=1; saveG(); clearPane(); const f=STEP_DONE; STEP_DONE=null; nextBtn(f||endTurn); }
 function skipStep(){ const f=STEP_DONE; STEP_DONE=null; (f||endTurn)(); }
 function runEv(ev){ if(!ev) return finishAct(); state='talk'; home(false); bgm(ev.bgm||'event'); album('oe_'+ev.id); ev.run(()=>finishAct()); }
 function mainStep(e){ const k=e.k;
@@ -709,7 +716,7 @@ function lecReviewSec(k){ const L=LECT[k], u=k.replace(/2$/,''), d=k.endsWith('2
 function lecDone(u){ const p=G.lec&&G.lec[u]; return !!(p&&p.test); }
 function lecOk(u){ return !u||!LECT[u]||lecDone(u); } // 講義の無い単元はいつでもOK
 function lecPts(c,i,n){ $('note').innerHTML=`<h2>📌 ${c.t}</h2><ul>${c.pts.map(x=>`<li>${x}</li>`).join('')}</ul><p class="by">要点 ${i}/${n}</p>`; $('note').style.display='block'; say('sys','要点をおさえよう。'); }
-function lecture(u,s,d){ state='act'; gx(); const key=lecKey(u,d), L=LECT[key], p=G.lec[key]||(G.lec[key]={s:0,test:0}), sk=UNIT_ST[u]||'body';
+function lecture(u,s,d){ state='act'; gx(); qmode(true); const key=lecKey(u,d), L=LECT[key], p=G.lec[key]||(G.lec[key]={s:0,test:0}), sk=UNIT_ST[u]||'body';
  home(false); pic(null); bg('school'); bgm('school');
  if(!L||!L.sec[s]) return classQuiz(u,s,d);
  const sec=L.sec[s], n=s+1, nn=L.sec.length; let ci=0, tries=0;
@@ -1413,7 +1420,7 @@ function tmStop(){ if(TM){ clearInterval(TM); TM=null; } }
 function tmStart(sec,show,onOut){ tmStop(); let left=sec*10; show(sec);
  TM=setInterval(()=>{ if(document.hidden) return; left--; if(left%10===0) show(left/10); if(left<=0){ tmStop(); onOut(); } },100); }
 /* 4択1問。正解は QNOW(テスト用)。opt.sec で制限時間、opt.right で右上の表示 */
-function ask4(q,head,who,onAns,opt){ opt=opt||{}; QNOW=q; say(who,(head?head+'\n':'')+q.q);
+function ask4(q,head,who,onAns,opt){ opt=opt||{}; qmode(!opt.noqm); QNOW=q; say(who,(head?head+'\n':'')+q.q);
  const fin=(t,b)=>{ tmStop(); QNOW=null; disableAll(); const ok=t===q.a; qRecord(q,ok); [...$('pane').children].forEach(x=>{ if(x.textContent===q.a) x.classList.add('right'); }); if(b&&!ok) b.classList.add('wrong'); sfx(ok?'ok':'ng'); onAns(ok,t===null); };
  buttons(shuffle([q.a,...q.w]).map(t=>({t,f:b=>fin(t,b)})),2);
  if(opt.sec) tmStart(opt.sec,s=>{ $('lblR').textContent=(opt.right?opt.right()+' ・ ':'')+'⏱ '+s+'秒'; },()=>fin(null,null)); }
@@ -1590,7 +1597,7 @@ function studyQuiz(e){ state='act'; home(false); pic(null); bg(e.k==='summer'?'s
 const NUMS=['①','②','③','④','⑤','⑥'];
 let CALCNOW=null, APPLYNOW=null;
 function applyFor(u){ return (typeof APPLY!=='undefined'?APPLY:[]).filter(a=>a.u===u); }
-function applyRun(u,done){ state='act'; home(false); bg('lib'); bgm('test'); pic(WHOIMG.hayakawa?cutSrc(WHOIMG.hayakawa):null); clearPane();
+function applyRun(u,done){ state='act'; qmode(true); home(false); bg('lib'); bgm('test'); pic(WHOIMG.hayakawa?cutSrc(WHOIMG.hayakawa):null); clearPane();
  const list=applyFor(u); G.apk=G.apk||{}; const n=G.apk[u]||0; G.apk[u]=n+1; // 図 → 計算 → ならべかえ の順にまわす
  const kinds=['map','calc','seq'].filter(k=>list.some(a=>a.k===k)), its=list.filter(a=>a.k===kinds[n%kinds.length]), A=its[Math.floor(n/kinds.length)%its.length]; APPLYNOW=A; const sk=UNIT_ST[u]||'body';
  const KN={seq:'ならべかえ',calc:'計算',map:'図'}[A.k];
@@ -1614,7 +1621,7 @@ function applyRun(u,done){ state='act'; home(false); bg('lib'); bgm('test'); pic
  $('note').innerHTML=`<h2>🗺 ${M.t}</h2>${mapSvg(M,nums)}<p class="by">${M.note}</p>`; $('note').style.display='block'; pic(null);
  const q={q:`図の中で「${target}」はどれ?`,a:nums[ti],w:shuffle(nums.filter((x,j)=>j!==ti)).slice(0,3)};
  const all=M.r.map((x,j)=>nums[j]+' '+x[0]).join(' ・ ');
- ask4(q,'🗺 応用問題(図)','hayakawa',ok=>{ const v=addSt(sk,ok?3:1); say('sys',`${ok?'⭕ 正解!':'❌ 正解は '+q.a}\n${all}\n${ST_NAME[sk]} +${v}`); label('🧠 応用問題 図',ok?'⭕':'❌'); nextBtn(()=>{ $('note').style.display='none'; done(); }); }); }
+ ask4(q,'🗺 応用問題(図)','hayakawa',ok=>{ const v=addSt(sk,ok?3:1); say('sys',`${ok?'⭕ 正解!':'❌ 正解は '+q.a}\n${all}\n${ST_NAME[sk]} +${v}`); label('🧠 応用問題 図',ok?'⭕':'❌'); nextBtn(()=>{ $('note').style.display='none'; done(); }); },{noqm:true}); } // 図は上の画面を使うので、セリフは下のまま
 
 /* ---------- ②病院実習のミニゲーム(ver1.11〜、作り手の指定:並べ替えや心臓マッサージなど、ゲーム要素をたくさん) ----------
    ・器具ならべ(order)・手順ならべ(seqGame:カードを正しい順にタップ)・バイタルの異常をさがせ(vitalGame)
