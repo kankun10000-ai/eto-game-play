@@ -1,0 +1,16 @@
+{
+  "name": "ときめき江藤くん",
+  "short_name": "江藤くん",
+  "description": "看護学校をめざす人のための、高校生物・看護の学習ゲーム",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2a1a2e",
+  "theme_color": "#ff6b9a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
