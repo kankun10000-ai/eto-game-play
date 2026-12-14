@@ -69,6 +69,8 @@ html,body{height:100%;overflow:hidden;background:#2a1a2e;font-family:"Hiragino M
 #hud{position:absolute;top:0;left:0;right:0;padding:6px 46px 6px 10px;font-size:12px;font-weight:800;color:#fff;background:rgba(42,26,46,.65);display:flex;justify-content:space-between;z-index:3}
 #snd{position:absolute;top:3px;right:4px;z-index:9;width:36px;height:26px;font-size:14px;padding:0;border-radius:8px;box-shadow:none;background:rgba(255,255,255,.9)}
 #msg{flex:none;background:#fff;border:3px solid #ff8fb8;border-radius:12px;padding:8px 10px;font-size:17px;font-weight:700;line-height:1.5;max-height:42%;overflow:auto;display:none}
+#msg.nm{max-height:none;font-size:15px;line-height:1.4;padding:6px 10px} /* ver1.26.2 今日のノルマは1画面で(スクロールさせない) */
+#msg.nm small{margin-top:4px;padding-top:3px;font-size:13px}
 #msg .who{display:inline-block;font-size:13px;color:#fff;background:#2a1a2e;border-radius:8px;padding:1px 8px;margin-bottom:3px}
 #msg .who.eto{background:#e08a00}#msg .who.saki{background:#3b5bdb}#msg .who.yui{background:#d9480f}#msg .who.karui{background:#2b8a3e}#msg .who.etc{background:#6b7f95}
 #msg .pf{float:left;width:64px;height:48px;object-fit:cover;border:3px solid #2a1a2e;border-radius:8px;margin:0 8px 2px 0}
@@ -177,7 +179,7 @@ button.ordslot img,button.ordpic img{max-width:100%;max-height:100%;object-fit:c
    ・旧『ガンバレ！江藤くん』の4話は、この1年の中の行動・行事・イベントとして入っている(下の「旧『ガンバレ！江藤くん』の物語」)
    ・人物は切り取らない元の構図で、黒枠つきのカードに出す
    ===================================================================== */
-const VERSION='1.26.1';
+const VERSION='1.26.2';
 /* ver1.21 ホーム画面に置けるアプリ(PWA):sw.js がファイルを端末に保存し、電波がなくても遊べる(https か localhost のときだけ) */
 try{ if(typeof navigator!=='undefined'&&navigator.serviceWorker&&typeof location!=='undefined'&&/^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
 const $=id=>document.getElementById(id);
@@ -246,7 +248,7 @@ const cardOf=f=>/^c[1-4]$/.test(f||'')?+f[1]:(FACE2CARD[f]||1);
 const avatarOf=f=>/^c[1-4]$/.test(f||'')?{c1:'01',c2:'02',c3:'07',c4:'13'}[f]:(f||'01');
 function say(who,text,face,extra){
  if(/ \+0(?!\d)/.test(text)) text=String(text).replace(/(からだの知識|病気とくすり|看護技術|思いやり|男気|体力) \+0(?!\d)(\(モテ度アップ!\))?/g,'').replace(/、(?=、|\n|$)/g,'').replace(/(^|\n)、/g,'$1').replace(/\n(?=\n|$)/g,''); // ver1.15.2 上がらなかった能力値の「+0」は出さない
- const m=$('msg'); m.style.display='block'; const name=who==='foe'?(foe&&foe.name):(WHO[who]||null);
+ const m=$('msg'); m.style.display='block'; if(m.classList) m.classList.remove('nm'); const name=who==='foe'?(foe&&foe.name):(WHO[who]||null);
  m.innerHTML=(who==='eto'?`<img class="pf" src="faces/${avatarOf(face)}.jpg" alt="">`:'')+(name?`<span class="who ${['eto','saki','yui','karui'].includes(who)?who:'etc'}">${name}</span><br>`:'')+text.replace(/\n/g,'<br>')+(extra?`<small>${extra}</small>`:'');
  m.scrollTop=0;
  if(who==='foe'&&foe&&foe.img){ home(false); pic(foe.img); return; } // 旧作の人物(いま話している相手)
@@ -578,7 +580,7 @@ function normaText(t,done){ const n=stepCount(t); let s=''; for(let i=0;i<n;i++)
 function hub(){
  state='menu'; bg(mIdx(G.t)>=8&&mIdx(G.t)<=10?'winter':'school'); bgm('school'); pic(etoCard(1)); home(true); hud();
  const u=unitNow(G.t), d=G.step||0, n=stepCount(G.t);
- say('sys',`今日のノルマ(${d}/${n})${normaText(G.t,d)}\n🎁 ❌1つまでなら ご褒美(全部ノーミスで2倍)。デートまで あと${RW_DATE-(G.rp||0)%RW_DATE}ポイント`);
+ say('sys',`今日のノルマ(${d}/${n})${normaText(G.t,d)}`,null,`🎁 ❌1つまでなら ご褒美(全部ノーミスで2倍)。デートまで あと${RW_DATE-(G.rp||0)%RW_DATE}ポイント`); try{ $('msg').classList.add('nm'); }catch(e){}
  label(`今月の授業:${u?UNIT_NAME[u]:'これまでのまとめ'}`,G.tlog&&G.tlog.length?`⏱ 1ターン 約${Math.max(1,Math.round(G.tlog.reduce((a,b)=>a+b,0)/G.tlog.length))}分`:`のこり ${TURNS-G.t}`);
  buttons([{t:d?'▶ つづきから':'▶ はじめる',cls:'pink',wide:true,f:runTurn},{t:'📚 講義の復習\n生物の基本を受け直す',f:lecReview},{t:'📒 記録\n成績・💗メモ・名鑑',f:()=>openRec('score',hub)}],2,'menu');
 }
@@ -592,7 +594,7 @@ function runTurn(){ if(!G.step){ G.tst=Date.now(); try{ const d=new Date(), ds=`
 /* 場面と場面のあいだ:ノルマ表(✅❌)を見せる */
 function normaBoard(t,go){ state='talk'; home(true); pic(etoCard(G.res[G.step-1]==='x'?4:2)); clearPane(); const d=G.step, n=stepCount(t), all=d>=n;
  const ok=G.res.slice(0,d).filter(x=>x==='o').length;
- say('sys',`今日のノルマ(${d}/${n})${normaText(t,d)}`+(all?(G.thoshu?'\n\n今日は補習の日。ご褒美は、また次のターン。':ok===n?'\n\n🎉 ノルマ全部、ノーミスでクリア!ご褒美ポイント2倍!':ok>=n-1&&ok>0?'\n\n✨ ノルマ達成!ご褒美!':'\n\n今日は❌が2つ以上…。ご褒美は、また次のターン!'):''));
+ say('sys',`今日のノルマ(${d}/${n})${normaText(t,d)}`+(all?(G.thoshu?'\n\n今日は補習の日。ご褒美は、また次のターン。':ok===n?'\n\n🎉 ノルマ全部、ノーミスでクリア!ご褒美ポイント2倍!':ok>=n-1&&ok>0?'\n\n✨ ノルマ達成!ご褒美!':'\n\n今日は❌が2つ以上…。ご褒美は、また次のターン!'):'')); try{ $('msg').classList.add('nm'); }catch(e){}
  label('📋 今日のノルマ',`ノーミス ${ok}/${d}`); nextBtn(go); if(!all) addQuit(); }
 function addQuit(){ const p=$('pane'); if(!p||!p.appendChild) return; const b=document.createElement('button'); b.className='b'; b.textContent='💾 ここでやめる(つづきから遊べる)'; b.style.marginTop='6px'; b.onclick=()=>{ saveG(); title(); }; p.appendChild(b); }
 /* ---------- ランダムの枠(ver1.11〜):①ボランティア ②病院実習 ③学校の出来事 ④サブキャラ ⑤男気 ⑥ノリさん ---------- */
